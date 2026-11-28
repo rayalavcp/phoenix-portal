@@ -25,11 +25,11 @@ $ProgressPreference = 'SilentlyContinue'
 # Windows PowerShell 5.1 defaults to old TLS, which GitHub refuses.
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
-$Version = "2026.12.28"
+$Version = "2026.12.29"
 # Builds are GitHub Release files (tag v<version>), not committed to the branch.
 $ApkUrl    = "https://github.com/rayalavcp/phoenix-portal/releases/download/v$Version/phoenix-portal.apk"
 $ApkSize = 105848088
-$ApkSha256 = "5175a1a1cb0c28eacd226e14860af7d7c9f967064480661e536ce1f3ad307849"
+$ApkSha256 = "8d9e627f4a6aff51c82934a916aef31ef43e17ffd54ac59eca9e72771e44550f"
 $Pkg       = 'com.phoenix.portal'
 $Ns        = 'me.jxl.kiosk_satellite'
 $Main      = "$Pkg/$Ns.MainActivity"

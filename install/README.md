@@ -1,9 +1,14 @@
-# Phoenix Portal test build 2026.12.28 (403)
+# Phoenix Portal test build 2026.12.29 (404)
 
 - APK: on the repository's [Releases](https://github.com/rayalavcp/phoenix-portal/releases/latest)
   page (`phoenix-portal.apk`), armeabi-v7a, runs on every Portal. 105848088 bytes.
-  SHA-256 `5175a1a1cb0c28eacd226e14860af7d7c9f967064480661e536ce1f3ad307849`.
+  SHA-256 `8d9e627f4a6aff51c82934a916aef31ef43e17ffd54ac59eca9e72771e44550f`.
 - New in this build:
+  - **Videos stay up**: Phoenix no longer pulls its home screen over a
+    video, song or call in another app (Morphe YouTube full screen
+    included). Optional, for muted videos too: give Phoenix Notification
+    access with
+    `adb shell cmd notification allow_listener com.phoenix.portal/me.jxl.kiosk_satellite.MediaSessionListener`.
   - **Scenic photo frame**: with no photos set up, the Phoenix Photo Frame
     screensaver shows the built-in 4K landscapes (Lake Louise, Gokyo,
     Zhangjiajie ...) slowly zooming and drifting, with the clock, the date
