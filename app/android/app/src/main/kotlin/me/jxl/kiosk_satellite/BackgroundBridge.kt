@@ -473,6 +473,15 @@ class BackgroundBridge(
                             mode == android.media.AudioManager.MODE_IN_CALL,
                     )
                 }
+                // Whether any app is playing sound right now: a video in
+                // Morphe YouTube, a song, a podcast. Needs no grant, unlike
+                // the media-session read, so the auto-return and the home
+                // reclaim can leave a video alone on a Portal that never
+                // got Notification access.
+                "mediaActive" -> {
+                    val audio = context.getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager
+                    result.success(audio.isMusicActive)
+                }
                 "requestBringToFront" -> {
                     result.success(startSettings(overlayIntent()))
                 }

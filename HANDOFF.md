@@ -296,6 +296,14 @@ Math, Wall Dodge, Air Trace, Freeze Dance), **Create**.
   every camera id ("PhoenixCameras" in logcat) to see whether a fixed camera
   is offered; next steps depend on that list (pick that camera for games, or
   find a way to pause auto-framing while a game runs).
+- **Not over a video (2026.12.29):** two paths bring Phoenix back over
+  another app: the launcher's auto-return (`app_launcher_manager.dart`,
+  idle clock) and Kiosk mode's Disable home reclaim (`kiosk_manager.dart`,
+  `_reclaimForeground`, which also re-arms on every screen-on). Both ask
+  `otherAppBusy` first: a call, `AudioManager.isMusicActive` (native
+  `mediaActive`, no grant) or a readable media session. The reclaim also
+  leaves the app last opened from the kiosk alone while `foregroundApp`
+  (Usage access) shows it on top. Lockdown is unchanged and still strict.
 - **APK size:** 2026.12.25 is about 106 MB (the pose model added 5.8 MB; the
   Rubik font was cut to the scripts Phoenix shows: Latin, Greek, Cyrillic,
   Devanagari, Telugu and symbols). Over 100 MiB, `publish_release.sh` uploads it

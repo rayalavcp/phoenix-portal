@@ -19,6 +19,13 @@ Built from this branch and installed from `install/` (see `install/README.md`).
 - **Docs (2026-11-26):** new README and a wiki (`docs/wiki`) with mock
   screenshots made from sample data; leaderboard medals are icons (they look
   the same on every screen).
+- **2026.12.29 (videos stay up):** Phoenix no longer pulls its home screen
+  over a video or song playing in another app (Morphe YouTube full screen,
+  for one). Both ways back hold while anything plays or a call is on: the
+  launcher's Return automatically, and Kiosk mode's Disable home guard.
+  Sound is read from the audio system, so no Notification access is needed.
+  The app opened from Phoenix stays put when it is still on top after the
+  screen dims and comes back. Lockdown still pulls back over everything.
 - **2026.12.28 (smoother):** body-tracked cursors and the neon body glide
   more smoothly (steadier when slow, less look-ahead); the log lists every
   camera the device offers ("PhoenixCameras"). Found in the owner's Portal

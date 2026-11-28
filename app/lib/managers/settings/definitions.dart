@@ -1731,7 +1731,8 @@ const launcherAutoReturnSeconds = SettingDef<num>(
 // Issue #1055: a video or song in another app is someone using it even
 // without a touch, so the idle clock holds while any app's media session
 // plays and starts over once it stops. Reading other apps' sessions needs
-// the Notification access grant; without it nothing reads as playing.
+// the Notification access grant; without it any sound playing (a video in
+// Morphe YouTube, say) still holds the clock, read from the audio system.
 const launcherAutoReturnMedia = SettingDef<bool>(
   key: 'launcher.auto_return_media',
   type: SettingType.boolean,

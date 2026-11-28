@@ -251,6 +251,60 @@ void main() {
       expect(reclaims, 1);
     });
 
+    test('a video playing in the other app holds the kiosk reclaim', () async {
+      await build({'ks.kiosk.enabled': true, 'ks.kiosk.disable_home': true});
+      var busy = true;
+      commands.register(
+        Command(
+          name: 'otherAppBusy',
+          description: 'test stub',
+          handler: (_) async => CommandResult.ok(busy),
+        ),
+      );
+      kiosk.didChangeAppLifecycleState(AppLifecycleState.paused);
+      await Future<void>.delayed(const Duration(milliseconds: 1300));
+      expect(reclaims, 0);
+      busy = false;
+      await Future<void>.delayed(const Duration(milliseconds: 5300));
+      expect(reclaims, 1);
+    });
+
+    test(
+      'the app opened from the kiosk, still on top, is left alone',
+      () async {
+        await build({'ks.kiosk.enabled': true, 'ks.kiosk.disable_home': true});
+        commands.register(
+          Command(
+            name: 'foregroundApp',
+            description: 'test stub',
+            handler: (_) async =>
+                const CommandResult.ok({'package': 'app.morphe.youtube'}),
+          ),
+        );
+        bus.publish(const AppLaunched(package: 'app.morphe.youtube'));
+        await pumpEventQueue();
+        // Long after the launch grace: the screen dimmed and came back.
+        kiosk.debugAgeLaunch(const Duration(minutes: 5));
+        kiosk.didChangeAppLifecycleState(AppLifecycleState.paused);
+        await Future<void>.delayed(const Duration(milliseconds: 1300));
+        expect(reclaims, 0);
+      },
+    );
+
+    test('lockdown still reclaims over a playing video', () async {
+      await build({'ks.lockdown.enabled': true});
+      commands.register(
+        Command(
+          name: 'otherAppBusy',
+          description: 'test stub',
+          handler: (_) async => const CommandResult.ok(true),
+        ),
+      );
+      kiosk.didChangeAppLifecycleState(AppLifecycleState.paused);
+      await Future<void>.delayed(const Duration(milliseconds: 1300));
+      expect(reclaims, 1);
+    });
+
     test('kiosk mode without Disable home does not', () async {
       await build({'ks.kiosk.enabled': true});
       kiosk.didChangeAppLifecycleState(AppLifecycleState.paused);

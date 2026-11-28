@@ -445,16 +445,19 @@ void main() {
     const sessions = MethodChannel('kiosk_satellite/media_sessions');
     late bool playing;
     late bool calling;
+    late bool sounding;
     late int asked;
 
     setUp(() {
       playing = false;
       calling = false;
+      sounding = false;
       asked = 0;
       final messenger =
           TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
       messenger.setMockMethodCallHandler(background, (call) async {
         if (call.method == 'inCall') return calling;
+        if (call.method == 'mediaActive') return sounding;
         return call.method == 'watchTouches' ? true : null;
       });
       messenger.setMockMethodCallHandler(sessions, (call) async {
@@ -508,6 +511,21 @@ void main() {
         async.flushMicrotasks();
         expect(executed, isEmpty);
         expect(launcher.watchingTouches, isTrue);
+      });
+    });
+
+    test('holds for sound playing without a readable media session', () async {
+      await armed();
+      fakeAsync((async) {
+        sounding = true;
+        launch(async);
+        async.elapse(const Duration(minutes: 10));
+        async.flushMicrotasks();
+        expect(executed, isEmpty);
+        sounding = false;
+        async.elapse(const Duration(seconds: 36));
+        async.flushMicrotasks();
+        expect(executed, ['bringToFront']);
       });
     });
 

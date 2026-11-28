@@ -243,6 +243,16 @@ class AppLauncherManager extends Manager with WidgetsBindingObserver {
 
     commands.register(
       Command(
+        name: 'otherAppBusy',
+        description:
+            'Whether another app is in a call or playing video or music, '
+            'so the kiosk should not pull itself back over it.',
+        handler: (_) async => CommandResult.ok(await otherAppBusy()),
+      ),
+    );
+
+    commands.register(
+      Command(
         name: 'foregroundApp',
         description:
             'The app on screen right now: {package, label}. Naming other '
@@ -510,7 +520,27 @@ class AppLauncherManager extends Manager with WidgetsBindingObserver {
     if (!_settings.get(defs.launcherAutoReturnMedia)) return null;
     if (await _inCall()) return _Hold.call;
     if (await SessionPlayer.anyPlaying()) return _Hold.media;
+    if (await _mediaActive()) return _Hold.media;
     return null;
+  }
+
+  /// Any app playing sound, read without a grant: covers a full-screen
+  /// video in an app whose media session cannot be read.
+  Future<bool> _mediaActive() async {
+    try {
+      return await _channel.invokeMethod<bool>('mediaActive') ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Whether the app on top is in use in a way a touch watch cannot see:
+  /// a call, or a video or song playing. The kiosk's home reclaim asks
+  /// this too, so neither pulls the kiosk over someone watching.
+  Future<bool> otherAppBusy() async {
+    if (await _inCall()) return true;
+    if (await _mediaActive()) return true;
+    return SessionPlayer.anyPlaying();
   }
 
   Future<bool> _inCall() async {

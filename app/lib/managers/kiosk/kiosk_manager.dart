@@ -75,6 +75,14 @@ class KioskManager extends Manager with WidgetsBindingObserver {
   DateTime? _appLaunchedAt;
   static const _launchGrace = Duration(seconds: 15);
 
+  /// The package of that launch. Still on top later (after the screen
+  /// dimmed and came back, say), it is still sanctioned: the reclaim
+  /// leaves it alone rather than kick someone out of a video.
+  String? _appLaunchedPackage;
+
+  /// Said once per hold, so a long film does not fill the log.
+  bool _reclaimHeld = false;
+
   /// Last resume-triggered re-pin attempt; see [_repinOnResume]. On devices
   /// without ownership startLockTask pops a consent dialog, and on OEMs
   /// where that dialog pauses the Activity, declining it would resume us
@@ -822,7 +830,10 @@ class KioskManager extends Manager with WidgetsBindingObserver {
       ),
     );
 
-    bus.on<AppLaunched>().listen((_) => _appLaunchedAt = DateTime.now());
+    bus.on<AppLaunched>().listen((e) {
+      _appLaunchedAt = DateTime.now();
+      _appLaunchedPackage = e.package;
+    });
 
     // The drawer reads rebootSupported synchronously, so the answer is
     // kept warm: once the managers are up (Shizuku registers its commands
@@ -1010,6 +1021,7 @@ class KioskManager extends Manager with WidgetsBindingObserver {
     } else if (returned) {
       _reclaimTimer?.cancel();
       _reclaimTimer = null;
+      _reclaimHeld = false;
       _repinOnResume();
     }
   }
@@ -1070,12 +1082,45 @@ class KioskManager extends Manager with WidgetsBindingObserver {
     if ((await commands.execute('isScreenOn', const {})).data == false) {
       return;
     }
+    // Outside lockdown, someone watching a video, listening or in a call
+    // in the other app is using it, touch or no touch: hold off and look
+    // again shortly. The same goes for the app they opened from here.
+    if (!lockdownActive && await _otherAppInUse()) {
+      if (!_reclaimHeld) {
+        log.info(name, 'reclaim held: the app on top is in use');
+        _reclaimHeld = true;
+      }
+      if (Lifecycle.onScreen) return;
+      _reclaimTimer = Timer(const Duration(seconds: 5), _reclaimForeground);
+      return;
+    }
+    _reclaimHeld = false;
+    if (Lifecycle.onScreen) return;
     log.info(name, 'reclaiming the foreground');
     final result = await commands.execute('bringToFront', const {});
     if (result.data == false) {
       log.warn(name, 'foreground reclaim needs the draw-over-apps grant');
     }
     _reclaimTimer = Timer(const Duration(seconds: 5), _reclaimForeground);
+  }
+
+  /// Tests: move the last sanctioned launch [by] into the past.
+  @visibleForTesting
+  void debugAgeLaunch(Duration by) {
+    final at = _appLaunchedAt;
+    if (at != null) _appLaunchedAt = at.subtract(by);
+  }
+
+  /// Media or a call in another app, or the app last opened from the
+  /// kiosk still on top.
+  Future<bool> _otherAppInUse() async {
+    if ((await commands.execute('otherAppBusy', const {})).data == true) {
+      return true;
+    }
+    final launched = _appLaunchedPackage;
+    if (launched == null) return false;
+    final front = (await commands.execute('foregroundApp', const {})).data;
+    return front is Map && front['package'] == launched;
   }
 
   /// A HOME intent landed on the already-front kiosk (the kiosk holds the
