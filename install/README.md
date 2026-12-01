@@ -1,9 +1,15 @@
-# Phoenix Portal test build 2026.12.29 (404)
+# Phoenix Portal test build 2026.12.30 (405)
 
 - APK: on the repository's [Releases](https://github.com/rayalavcp/phoenix-portal/releases/latest)
-  page (`phoenix-portal.apk`), armeabi-v7a, runs on every Portal. 105848088 bytes.
-  SHA-256 `8d9e627f4a6aff51c82934a916aef31ef43e17ffd54ac59eca9e72771e44550f`.
+  page (`phoenix-portal.apk`), armeabi-v7a, runs on every Portal. 105897444 bytes.
+  SHA-256 `0b07c493b312413f30e544bf313efb6d4d5cc723b297efbadc40ebb594f5b378`.
 - New in this build:
+  - **School tile**: a ring counting down to the bell (or through the school day), the day's bell
+    times, that day's lunch with a picture per item and the next school events. Set the bell times
+    in the School setup or the remote admin (Phoenix > School).
+  - **Tiles**: every home tile shares one look and fills whatever size you give it.
+  - **Timers without Home Assistant**: the quick timers and Set a timer run on the Portal itself.
+  - **App Store**: Prism (YouTube Music, no ads) from its GitHub releases, with Update.
   - **Videos stay up**: Phoenix no longer pulls its home screen over a
     video, song or call in another app (Morphe YouTube full screen
     included). Optional, for muted videos too: give Phoenix Notification
