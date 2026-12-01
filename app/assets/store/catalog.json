@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "note": "Phoenix Portal's curated app store. Every entry is free and open source on F-Droid; the app resolves the current APK from F-Droid when it installs, so this file never goes stale. Lemuroid plays games you own or legally redistributable homebrew; no games are shipped.",
+  "note": "Phoenix Portal's curated app store. Every entry is free and open source. F-Droid apps, and GitHub apps (\"github\": the newest release's APK), are resolved when they install, and GitHub apps are checked for updates, so this file never goes stale. Lemuroid plays games you own or legally redistributable homebrew; no games are shipped.",
   "categories": ["Games", "Kids & learning", "Media", "Smart home", "Tools"],
   "apps": [
     {"package": "app.morphe.manager", "name": "Morphe", "category": "Tools", "icon": "build", "summary": "Patches YouTube, YouTube Music and Reddit: no ads, background play. Install MicroG-RE too for YouTube sign-in. Patching on a Portal can run out of memory: see the guide for patching on a computer.", "github": "MorpheApp/morphe-manager", "asset": "^morphe-manager-.*\\.apk$"},
@@ -17,6 +17,7 @@
     {"package": "org.videolan.vlc", "name": "VLC", "category": "Media", "icon": "play", "summary": "Plays almost any video or music file and network stream."},
     {"package": "org.jellyfin.mobile", "name": "Jellyfin", "category": "Media", "icon": "movie", "summary": "Your own movies and shows from a Jellyfin server."},
     {"package": "org.schabi.newpipe", "name": "NewPipe", "category": "Media", "icon": "smart_display", "summary": "YouTube without ads or an account, with background play."},
+    {"package": "com.prism.music", "name": "Prism", "category": "Media", "icon": "music", "summary": "YouTube Music without ads: lyrics that light up word by word, mixes and downloads. Sign in to sync your library, or skip it.", "github": "Yigder/Prism", "asset": "^Prism\\.apk$"},
     {"package": "de.danoeh.antennapod", "name": "AntennaPod", "category": "Media", "icon": "podcast", "summary": "Podcasts, including stories for kids."},
     {"package": "io.homeassistant.companion.android.minimal", "name": "Home Assistant", "category": "Smart home", "icon": "home", "summary": "The official companion app (minimal, no Google services)."},
     {"package": "org.fdroid.fdroid", "name": "F-Droid", "category": "Tools", "icon": "store", "summary": "The free and open source app store, for everything else."},

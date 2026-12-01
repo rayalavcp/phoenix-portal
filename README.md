@@ -112,7 +112,7 @@ lists every game's leaderboard. A daily challenge earns bonus stars. Parents get
 screen-time budget, a bedtime window and a parent PIN.
 
 **App Store.** Free apps picked for the Portal, installed from F-Droid's current builds, plus
-**Morphe** and **MicroG-RE** from GitHub with update checks. The remote admin installs **any APK**
+**Morphe**, **MicroG-RE** and **Prism** (YouTube Music, no ads) from GitHub with update checks. The remote admin installs **any APK**
 by link or upload (the Portal's browser won't download APKs). See [install/MORPHE.md](install/MORPHE.md).
 
 <p align="center"><img src="docs/phoenix/screens/app-store.jpg" alt="App Store" width="640" /></p>

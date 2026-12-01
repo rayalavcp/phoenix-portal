@@ -50,6 +50,7 @@ const _icons = <String, IconData>{
   'movie': Icons.movie_rounded,
   'smart_display': Icons.smart_display_rounded,
   'podcast': Icons.podcasts_rounded,
+  'music': Icons.library_music_rounded,
   'home': Icons.home_rounded,
   'store': Icons.storefront_rounded,
   'store_alt': Icons.shop_rounded,

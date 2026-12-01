@@ -19,6 +19,11 @@ Built from this branch and installed from `install/` (see `install/README.md`).
 - **Docs (2026-11-26):** new README and a wiki (`docs/wiki`) with mock
   screenshots made from sample data; leaderboard medals are icons (they look
   the same on every screen).
+- **App Store: Prism (2026.12.30):** [Prism](https://github.com/Yigder/Prism), a YouTube Music
+  player with no ads and word-by-word lyrics, installs from its newest GitHub release and shows
+  Update when a newer one is out.
+- **Tiles (2026.12.30):** every home tile shares one look and fills whatever size it is given (lists
+  with "+N more"; tiles with nothing more to show keep the one-cell layout).
 - **2026.12.30 (School tile, timers):** the School tile is redesigned (the
   owner's pick, option C): a countdown ring to the bell or through the school
   day, the day's bell times, that day's lunch with food pictures, and the

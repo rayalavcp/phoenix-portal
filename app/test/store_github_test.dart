@@ -27,6 +27,23 @@ void main() {
     expect(githubRelease({'tag_name': '7.3.2', 'assets': <Object>[]}, r'\.apk$').apk, isNull);
   });
 
+  test('Prism comes from its GitHub releases and updates from them', () {
+    final catalog = parseStoreCatalog(File('assets/store/catalog.json').readAsStringSync());
+    final prism = catalog.apps.firstWhere((a) => a.package == 'com.prism.music');
+    expect(prism.github, 'Yigder/Prism');
+    expect(prism.category, 'Media');
+    final r = githubRelease({
+      'tag_name': 'v1.8.8.5',
+      'assets': [
+        {'name': 'Prism-1.8.8.5-film.mp4', 'browser_download_url': 'https://x/film'},
+        {'name': 'Prism.apk', 'browser_download_url': 'https://x/apk'},
+      ],
+    }, prism.asset!);
+    expect(r.version, '1.8.8.5');
+    expect(r.apk.toString(), 'https://x/apk');
+    expect(newerVersion('1.8.8.5', '1.8.7'), isTrue);
+  });
+
   test('an installed GitHub app knows when an update is out', () {
     const s = StoreItemState(version: '1.4.1', latest: '1.4.2');
     expect(s.updatable, isTrue);
