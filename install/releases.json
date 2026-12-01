@@ -1,16 +1,16 @@
 [
   {
-    "tag_name": "v2026.12.30",
-    "name": "Phoenix Portal 2026.12.30",
+    "tag_name": "v2026.12.31",
+    "name": "Phoenix Portal 2026.12.31",
     "draft": false,
     "prerelease": false,
-    "body": "New School tile (countdown to the bell, bell times, lunch with pictures, coming up); every home tile shares one look and fills its size; timers work without Home Assistant; Prism (YouTube Music) in the App Store.",
-    "html_url": "https://github.com/rayalavcp/phoenix-portal/releases/tag/v2026.12.30",
+    "body": "Kiosk Satellite updates merged: At a Glance tap actions, camera snapshots while streams connect, camera rotation, slideshow video limits, Now Playing options, timers for dashboards, and fixes.",
+    "html_url": "https://github.com/rayalavcp/phoenix-portal/releases/tag/v2026.12.31",
     "assets": [
       {
-        "name": "kiosk-satellite-2026.12.30.armeabi-v7a.apk",
-        "browser_download_url": "https://github.com/rayalavcp/phoenix-portal/releases/download/v2026.12.30/kiosk-satellite-2026.12.30.armeabi-v7a.apk",
-        "size": 105897444,
+        "name": "kiosk-satellite-2026.12.31.armeabi-v7a.apk",
+        "browser_download_url": "https://github.com/rayalavcp/phoenix-portal/releases/download/v2026.12.31/kiosk-satellite-2026.12.31.armeabi-v7a.apk",
+        "size": 106217980,
         "state": "uploaded"
       }
     ]

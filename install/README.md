@@ -1,9 +1,12 @@
-# Phoenix Portal test build 2026.12.30 (405)
+# Phoenix Portal test build 2026.12.31 (406)
 
 - APK: on the repository's [Releases](https://github.com/rayalavcp/phoenix-portal/releases/latest)
-  page (`phoenix-portal.apk`), armeabi-v7a, runs on every Portal. 105897444 bytes.
-  SHA-256 `0b07c493b312413f30e544bf313efb6d4d5cc723b297efbadc40ebb594f5b378`.
+  page (`phoenix-portal.apk`), armeabi-v7a, runs on every Portal. 106217980 bytes.
+  SHA-256 `f43d3a7f4288181c9d7954bba106f00bb0547557770db2564f4d12c486be23c2`.
 - New in this build:
+  - **Kiosk Satellite updates**: tap a light or lock on the At a Glance screensaver to toggle it,
+    camera tiles show a snapshot while the live stream connects, camera rotation, video length
+    limits in photo screensavers, Now Playing can hide album art or lyrics, and fixes.
   - **School tile**: a ring counting down to the bell (or through the school day), the day's bell
     times, that day's lunch with a picture per item and the next school events. Set the bell times
     in the School setup or the remote admin (Phoenix > School).
