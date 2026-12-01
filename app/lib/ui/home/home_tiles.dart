@@ -551,14 +551,13 @@ class _Tile extends StatelessWidget {
               color: Phx.gold,
               icon: Icons.star_rounded,
             ),
-            extra: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const TileLabel("Today's challenge"),
-                const SizedBox(height: 4),
+            extra: _Fit(
+              rowHeight: 22,
+              builder: (rows, _) => [
+                if (rows >= 2) const TileLabel("Today's challenge"),
                 Text(
                   snap.data?.$2 == true ? 'Done! Well played.' : challenge.text,
-                  maxLines: 2,
+                  maxLines: rows >= 3 ? 2 : 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     color: Colors.white,
@@ -571,21 +570,29 @@ class _Tile extends StatelessWidget {
           ),
         );
       case 'apps':
-        final recent = home.recent(size == _Size.large ? 8 : 4);
+        final count = home.apps.length;
         return _Body(
           icon: Icons.apps_rounded,
           title: 'All apps',
-          line: home.apps.length == 1 ? '1 app' : '${home.apps.length} apps',
+          line: count == 1 ? '1 app' : '$count apps',
           size: size,
-          extra: recent.isEmpty
+          extra: count == 0
               ? null
-              : Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final a in recent)
-                      HomeAppIcon(container: c, app: a, size: 40),
-                  ],
+              : LayoutBuilder(
+                  builder: (context, box) {
+                    // As many recent apps as whole rows of icons hold.
+                    final across = ((box.maxWidth + 8) / 48).floor();
+                    final down = ((box.maxHeight + 8) / 48).floor();
+                    final recent = home.recent(math.max(0, across * down));
+                    return Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final a in recent)
+                          HomeAppIcon(container: c, app: a, size: 40),
+                      ],
+                    );
+                  },
                 ),
         );
       case 'smart':
@@ -615,20 +622,20 @@ class _Tile extends StatelessWidget {
           size: size,
           extra: pinned.isEmpty
               ? null
-              : Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  children: [
-                    for (final e in pinned.take(4))
-                      ActionChip(
-                        avatar: Icon(
+              : _Fit(
+                  builder: (rows, _) => [
+                    for (final e in pinned.take(rows))
+                      _ListRow(
+                        leading: Icon(
                           e.active
                               ? Icons.toggle_on_rounded
                               : Icons.toggle_off_outlined,
-                          size: 18,
+                          size: 22,
+                          color: e.active ? Phx.gold : Colors.white54,
                         ),
-                        label: Text(e.name, overflow: TextOverflow.ellipsis),
-                        onPressed: () => unawaited(home.activate(e)),
+                        text: e.name,
+                        trailing: e.active ? 'On' : 'Off',
+                        onTap: () => unawaited(home.activate(e)),
                       ),
                   ],
                 ),
@@ -655,26 +662,49 @@ class _Tile extends StatelessWidget {
         final today = calc.day(now);
         final (title, line) = teluguTileLines(calc);
         final (rs, re) = today.rahuKalam;
+        final (ys, ye) = today.yamagandam;
+        String span(DateTime a, DateTime b) =>
+            '${DateFormat.jm().format(a)} – ${DateFormat.jm().format(b)}';
+        String short(DateTime a, DateTime b) =>
+            '${DateFormat('h:mm').format(a)}–${DateFormat('h:mm').format(b)}';
+        final narrow = <(String, String)>[
+          (today.varaNameTe, nakshatraTe[today.nakshatra]),
+          ('Sunrise', DateFormat.jm().format(today.sunrise)),
+          ('Sunset', DateFormat.jm().format(today.sunset)),
+          ('Rahu', short(rs, re)),
+          ('Yama', short(ys, ye)),
+          for (final (d, f) in calc.upcoming(
+            DateTime(now.year, now.month, now.day + 1),
+            30,
+          ))
+            (f.split(' (').first, DateFormat('MMM d').format(d)),
+        ];
+        final rows = <(String, String)>[
+          (
+            '${today.varaNameTe} · ${nakshatraTe[today.nakshatra]}',
+            today.samvatsaraName,
+          ),
+          (
+            'Sunrise ${DateFormat.jm().format(today.sunrise)}',
+            'Sunset ${DateFormat.jm().format(today.sunset)}',
+          ),
+          ('Rahu Kalam', span(rs, re)),
+          ('Yamagandam', span(ys, ye)),
+          for (final (d, f) in calc.upcoming(
+            DateTime(now.year, now.month, now.day + 1),
+            30,
+          ))
+            (f.split(' (').first, DateFormat('MMM d').format(d)),
+        ];
         return _Body(
           icon: Icons.brightness_5_rounded,
           title: title,
           line: line,
           size: size,
-          extra: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                '${today.varaNameTe} · ${nakshatraTe[today.nakshatra]} · ${today.samvatsaraName}',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(color: Colors.white, fontSize: 13.5),
-              ),
-              Text(
-                'Sunrise ${DateFormat.jm().format(today.sunrise)} · Rahu ${DateFormat.jm().format(rs)}–${DateFormat.jm().format(re)}',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(color: Colors.white70, fontSize: 12.5),
-              ),
+          extra: _Fit(
+            builder: (n, width) => [
+              for (final (a, b) in (width < 260 ? narrow : rows).take(n))
+                _ListRow(text: a, trailing: b),
             ],
           ),
         );
@@ -748,37 +778,41 @@ class _Tile extends StatelessWidget {
         String fmt(int s) => s >= 3600
             ? '${s ~/ 3600}h ${(s % 3600) ~/ 60}m'
             : '${s ~/ 60}:${(s % 60).toString().padLeft(2, '0')}';
+        String name(t) => t.name.isEmpty ? 'Timer' : t.name as String;
         return _Body(
           icon: Icons.timer_rounded,
           title: 'Timers',
           line: first == null
               ? 'None running'
-              : '${first.name.isEmpty ? 'Timer' : first.name} ${fmt(first.remaining(now))}',
+              : running.length == 1
+              ? '${name(first)} ${fmt(first.remaining(now))}'
+              : '${running.length} running',
           size: size,
           // Nothing running: one tap starts a common timer.
           extra: running.isEmpty && c.voiceTimers.canStart
               ? Align(
-                  alignment: Alignment.centerLeft,
+                  alignment: Alignment.topLeft,
                   child: TimerQuickStart(
                     compact: true,
                     onStart: (seconds) =>
                         unawaited(c.voiceTimers.start(seconds: seconds)),
                   ),
                 )
-              : running.length < 2
+              : running.length < 2 && size != _Size.large
               ? null
-              : Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    for (final t in running.skip(1).take(3))
-                      Text(
-                        '${t.name.isEmpty ? 'Timer' : t.name} ${fmt(t.remaining(now))}',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 13.5,
+              : _Fit(
+                  builder: (rows, _) => _more(running.length, rows, [
+                    for (final t in running)
+                      _ListRow(
+                        leading: Icon(
+                          t.active ? Icons.timer_outlined : Icons.pause_rounded,
+                          size: 18,
+                          color: Colors.white60,
                         ),
+                        text: name(t),
+                        trailing: fmt(t.remaining(now)),
                       ),
-                  ],
+                  ]),
                 ),
         );
       case 'shopping':
@@ -796,11 +830,18 @@ class _Tile extends StatelessWidget {
           size: size,
           extra: open.isEmpty
               ? null
-              : Text(
-                  open.take(4).map((i) => i.summary).join(' · '),
-                  maxLines: 3,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: Colors.white, fontSize: 13.5),
+              : _Fit(
+                  builder: (rows, _) => _more(open.length, rows, [
+                    for (final i in open)
+                      _ListRow(
+                        leading: const Icon(
+                          Icons.radio_button_unchecked_rounded,
+                          size: 16,
+                          color: Colors.white54,
+                        ),
+                        text: i.summary,
+                      ),
+                  ]),
                 ),
         );
       case 'alarms':
@@ -816,22 +857,17 @@ class _Tile extends StatelessWidget {
           title: 'Alarms',
           line: next == null ? 'No alarms set' : 'Next ${when(next.$1)}',
           size: size,
-          extra: upcoming.length < 2
+          extra:
+              upcoming.isEmpty || (upcoming.length < 2 && size != _Size.large)
               ? null
-              : Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    for (final (at, a) in upcoming.skip(1).take(3))
-                      Text(
-                        '${when(at)} ${a.label}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 13.5,
-                        ),
+              : _Fit(
+                  builder: (rows, _) => _more(upcoming.length, rows, [
+                    for (final (at, a) in upcoming)
+                      _ListRow(
+                        text: a.label.isEmpty ? 'Alarm' : a.label,
+                        trailing: when(at),
                       ),
-                  ],
+                  ]),
                 ),
         );
       case 'store':
@@ -845,15 +881,35 @@ class _Tile extends StatelessWidget {
         return _Body(
           icon: Icons.calendar_month_rounded,
           title: 'Calendar',
-          line: 'Family calendars',
+          line: DateFormat('EEEE, MMM d').format(now),
           size: size,
+          extra: _CalendarRows(container: c, now: now),
         );
       case 'cameras':
+        final cameras = c.camera.config.cameras;
         return _Body(
           icon: Icons.videocam_rounded,
           title: 'Cameras',
-          line: c.camera.config.defaultView?.name ?? '',
+          line: cameras.isEmpty
+              ? 'Tap to set up'
+              : c.camera.config.defaultView?.name ??
+                    '${cameras.length} camera${cameras.length == 1 ? '' : 's'}',
           size: size,
+          extra: cameras.isEmpty
+              ? null
+              : _Fit(
+                  builder: (rows, _) => _more(cameras.length, rows, [
+                    for (final cam in cameras)
+                      _ListRow(
+                        leading: const Icon(
+                          Icons.videocam_outlined,
+                          size: 18,
+                          color: Colors.white60,
+                        ),
+                        text: cam.name,
+                      ),
+                  ]),
+                ),
         );
       default:
         return _Body(
@@ -896,8 +952,9 @@ class _Body extends StatelessWidget {
     padding: const EdgeInsets.all(16),
     child: LayoutBuilder(
       builder: (context, box) {
-        // One cell: the icon up top, the title and the line at the foot.
-        if (size == _Size.small) {
+        // One cell, or a tile with nothing more to show: the icon up top,
+        // the title and the line at the foot.
+        if (size == _Size.small || extra == null && pill == null) {
           final roomy = box.maxHeight >= 84;
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -925,7 +982,7 @@ class _Body extends StatelessWidget {
           );
         }
         // Bigger: the title row, the line under it, then the content.
-        final showExtra = extra != null && box.maxHeight >= 110;
+        final showExtra = extra != null && box.maxHeight >= 80;
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -940,21 +997,191 @@ class _Body extends StatelessWidget {
               ),
             ],
             if (showExtra) ...[
-              const SizedBox(height: 12),
-              Expanded(
-                child: ClipRect(
-                  child: SingleChildScrollView(
-                    physics: const NeverScrollableScrollPhysics(),
-                    child: extra,
-                  ),
-                ),
-              ),
+              const SizedBox(height: 10),
+              Expanded(child: ClipRect(child: extra)),
             ],
           ],
         );
       },
     ),
   );
+}
+
+/// A list that fills the room it is given: [builder] gets how many rows of
+/// [rowHeight] fit and answers the rows.
+class _Fit extends StatelessWidget {
+  const _Fit({required this.builder, this.rowHeight = _ListRow.height});
+  final List<Widget> Function(int rows, double width) builder;
+  final double rowHeight;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final rows = (box.maxHeight / rowHeight).floor();
+      if (rows <= 0) return const SizedBox.shrink();
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: builder(rows, box.maxWidth),
+      );
+    },
+  );
+}
+
+/// The first rows of [all] that fit in [rows], the last one giving way to
+/// "+N more" when they do not all fit.
+List<Widget> _more(int total, int rows, List<Widget> all) {
+  if (total <= rows) return all;
+  if (rows <= 1) return all.take(rows).toList();
+  return [
+    ...all.take(rows - 1),
+    SizedBox(
+      height: _ListRow.height,
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: Text('+${total - rows + 1} more', style: tileLineStyle),
+      ),
+    ),
+  ];
+}
+
+/// One row of a tile's list: an optional [leading] mark, the text, and a
+/// value on the right.
+class _ListRow extends StatelessWidget {
+  const _ListRow({required this.text, this.leading, this.trailing, this.onTap});
+  static const height = 30.0;
+  final Widget? leading;
+  final String text;
+  final String? trailing;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final row = SizedBox(
+      height: height,
+      child: Row(
+        children: [
+          if (leading != null) ...[
+            SizedBox(width: 22, child: Center(child: leading)),
+            const SizedBox(width: 8),
+          ],
+          Expanded(
+            child: Text(
+              text,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(color: Colors.white, fontSize: 14.5),
+            ),
+          ),
+          if (trailing != null) ...[
+            const SizedBox(width: 10),
+            Text(
+              trailing!,
+              style: const TextStyle(
+                color: Colors.white70,
+                fontSize: 13.5,
+                fontFeatures: [FontFeature.tabularFigures()],
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+    return onTap == null
+        ? row
+        : GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: onTap,
+            child: row,
+          );
+  }
+}
+
+/// The Calendar tile's list: the family calendars' next events (from Home
+/// Assistant, read every ten minutes), the school's days and the Telugu
+/// festivals when that calendar is on, soonest first.
+class _CalendarRows extends StatefulWidget {
+  const _CalendarRows({required this.container, required this.now});
+  final AppContainer container;
+  final DateTime now;
+
+  @override
+  State<_CalendarRows> createState() => _CalendarRowsState();
+}
+
+class _CalendarRowsState extends State<_CalendarRows> {
+  static List<(DateTime, String, bool)> _family = const [];
+  static DateTime? _loaded;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_load());
+  }
+
+  Future<void> _load() async {
+    final c = widget.container;
+    final last = _loaded;
+    if (last != null &&
+        DateTime.now().difference(last) < const Duration(minutes: 10)) {
+      return;
+    }
+    _loaded = DateTime.now();
+    if (!c.phoenixHome.homeAssistantConfigured || c.calendar.enabled.isEmpty) {
+      return;
+    }
+    try {
+      final from = DateTime.now();
+      final all = await c.calendar.readEvents(
+        from,
+        from.add(const Duration(days: 14)),
+      );
+      _family = [
+        for (final list in all.values)
+          for (final e in list)
+            if (e.end.isAfter(from)) (e.start, e.summary, e.allDay),
+      ];
+      if (mounted) setState(() {});
+    } catch (_) {
+      // Home Assistant unreachable: the school and festivals still show.
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final home = widget.container.phoenixHome;
+    final now = widget.now;
+    final midnight = DateTime(now.year, now.month, now.day);
+    final items = <(DateTime, String, bool)>[
+      ..._family,
+      for (final e in home.school.events.value)
+        if (!e.end.isBefore(midnight) &&
+            e.start.isBefore(midnight.add(const Duration(days: 30))))
+          (e.start.isBefore(midnight) ? midnight : e.start, e.title, e.allDay),
+      if (home.telugu.value)
+        for (final (d, f) in home.panchang.upcoming(midnight, 30))
+          (d, f.split(' (').first, true),
+    ]..sort((a, b) => a.$1.compareTo(b.$1));
+    String when((DateTime, String, bool) e) {
+      final day = DateTime(e.$1.year, e.$1.month, e.$1.day);
+      final gap = day.difference(midnight).inDays;
+      final d = gap == 0
+          ? 'Today'
+          : gap == 1
+          ? 'Tomorrow'
+          : DateFormat(gap < 7 ? 'EEE' : 'MMM d').format(day);
+      return e.$3 ? d : '$d ${DateFormat.jm().format(e.$1)}';
+    }
+
+    if (items.isEmpty) {
+      return const Text('Nothing coming up', style: tileLineStyle);
+    }
+    return _Fit(
+      builder: (rows, _) => _more(items.length, rows, [
+        for (final e in items) _ListRow(text: e.$2, trailing: when(e)),
+      ]),
+    );
+  }
 }
 
 // ── Edit mode ─────────────────────────────────────────────────────────────
@@ -1384,3 +1611,14 @@ class _EditBarLayout extends StatelessWidget {
     },
   );
 }
+
+/// One home tile, for tests and previews: [spec]'s face at whatever size
+/// it is given.
+@visibleForTesting
+Widget homeTileForTest(AppContainer c, HomeTileSpec spec) => _Tile(
+  container: c,
+  spec: spec,
+  colors: const [Phx.iris, Phx.gold],
+  editing: false,
+  onOpenSettings: () {},
+);
