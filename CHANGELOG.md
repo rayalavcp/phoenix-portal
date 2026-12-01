@@ -19,7 +19,12 @@ Built from this branch and installed from `install/` (see `install/README.md`).
 - **Docs (2026-11-26):** new README and a wiki (`docs/wiki`) with mock
   screenshots made from sample data; leaderboard medals are icons (they look
   the same on every screen).
-- **Timers without Home Assistant (next build):** the Timers page's quick
+- **2026.12.30 (School tile, timers):** the School tile is redesigned (the
+  owner's pick, option C): a countdown ring to the bell or through the school
+  day, the day's bell times, that day's lunch with food pictures, and the
+  next school calendar events with date badges; after school it moves on to
+  the next school day.
+- **Timers without Home Assistant (2026.12.30):** the Timers page's quick
   timers and Set a timer work with no Voice Satellite: the Portal keeps the
   timers itself (pause, resume, change the time, cancel, ring, dismiss).
   With native Voice Satellite on they still go through Home Assistant.

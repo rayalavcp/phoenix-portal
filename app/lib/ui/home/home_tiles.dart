@@ -9,12 +9,12 @@ import '../../core/command_registry.dart';
 import '../../managers/alarms/alarm_model.dart';
 import '../../managers/home/panchang.dart';
 import '../../managers/home/phoenix_home_manager.dart';
-import '../../managers/home/school_service.dart';
 import '../../managers/settings/definitions.dart' as defs;
 import '../kids/kids_logic.dart';
 import '../kids/kids_more_logic.dart';
 import '../toast.dart';
 import '../timers_overlay.dart' show TimerQuickStart;
+import 'school_tile.dart';
 import 'custom_tiles.dart';
 import 'home_apps.dart';
 import 'home_glass.dart';
@@ -319,7 +319,13 @@ class _HomeTileGridState extends State<HomeTileGrid> {
             onHide: () => unawaited(c.phoenixHome.setTileHidden(spec.id, true)),
             onEdit: c.phoenixHome.customTile(spec.id) == null
                 ? null
-                : () => unawaited(showCustomTileEditor(context, c, existing: c.phoenixHome.customTile(spec.id))),
+                : () => unawaited(
+                    showCustomTileEditor(
+                      context,
+                      c,
+                      existing: c.phoenixHome.customTile(spec.id),
+                    ),
+                  ),
             page: page,
             pageCount: pageCount,
             onToPage: (p) => unawaited(_toPage(spec.id, p)),
@@ -518,7 +524,11 @@ class _Tile extends StatelessWidget {
   Widget _content(BuildContext context, _Size size) {
     final home = c.phoenixHome;
     if (home.customTile(spec.id) case final custom?) {
-      return CustomTileFace(container: c, tile: custom, small: size == _Size.small);
+      return CustomTileFace(
+        container: c,
+        tile: custom,
+        small: size == _Size.small,
+      );
     }
     final now = DateTime.now();
     switch (spec.id) {
@@ -620,41 +630,20 @@ class _Tile extends StatelessWidget {
         );
       case 'school':
         final school = home.school;
-        // Today's lunch, or the next school day's on a weekend or holiday.
-        final day = nextMenuDay(school);
-        final lunch = _menuOn(school, 'lunch', day);
-        final when =
-            day.year == now.year && day.month == now.month && day.day == now.day
-            ? 'Lunch'
-            : '${DateFormat('EEEE').format(day)} lunch';
-        return _Body(
-          icon: Icons.school_rounded,
-          title: school.config.value.schoolName.isEmpty
-              ? 'School'
-              : school.config.value.schoolName,
-          line: lunch == null || lunch.isEmpty
-              ? school.status(now)
-              : '$when: ${lunch.items.first}',
-          size: size,
-          extra: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (lunch != null && !lunch.isEmpty)
-                Text(
-                  school.status(now),
-                  style: const TextStyle(color: Colors.white70, fontSize: 13),
-                ),
-              if (lunch != null)
-                for (final item
-                    in lunch.items.skip(1).take(size == _Size.large ? 5 : 2))
-                  Text(
-                    '• $item',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: Colors.white, fontSize: 13.5),
-                  ),
-            ],
-          ),
+        if (size == _Size.small) {
+          return _Body(
+            icon: Icons.school_rounded,
+            title: school.config.value.schoolName.isEmpty
+                ? 'School'
+                : school.config.value.schoolName,
+            line: school.status(now),
+            size: size,
+          );
+        }
+        return SchoolTileFace(
+          school: school,
+          now: now,
+          compact: size == _Size.tall,
         );
       case 'telugu':
         final calc = home.panchang;
@@ -874,13 +863,6 @@ class _Tile extends StatelessWidget {
 
 Future<(int, bool)> _kidsStatus() async =>
     (await KidsScores.starsToday(), await KidsScores.challengeDone());
-
-MenuDay? _menuOn(SchoolService school, String kind, DateTime day) {
-  for (final (slug, _) in school.config.value.menuTypes) {
-    if (slug.contains(kind)) return school.menuOn(slug, day);
-  }
-  return null;
-}
 
 enum _Size { small, wide, tall, large }
 
@@ -1122,7 +1104,11 @@ class _EditFrameState extends State<_EditFrame> {
           Positioned(
             left: -10,
             bottom: -10,
-            child: _Handle(icon: Icons.edit_rounded, tooltip: 'Change tile', onTap: w.onEdit),
+            child: _Handle(
+              icon: Icons.edit_rounded,
+              tooltip: 'Change tile',
+              onTap: w.onEdit,
+            ),
           ),
         // Another home screen (top right).
         Positioned(
@@ -1323,9 +1309,13 @@ class HomeEditBar extends StatelessWidget {
               ),
             ),
             TextButton.icon(
-              onPressed: () => unawaited(showCustomTileEditor(context, container)),
+              onPressed: () =>
+                  unawaited(showCustomTileEditor(context, container)),
               icon: const Icon(Icons.add_box_outlined, color: Colors.white),
-              label: const Text('New tile', style: TextStyle(color: Colors.white)),
+              label: const Text(
+                'New tile',
+                style: TextStyle(color: Colors.white),
+              ),
             ),
             if (home.hiddenTiles.value.isNotEmpty)
               PopupMenuButton<String>(
@@ -1333,7 +1323,8 @@ class HomeEditBar extends StatelessWidget {
                 onSelected: (id) => unawaited(home.setTileHidden(id, false)),
                 itemBuilder: (_) => [
                   for (final id in home.hiddenTiles.value)
-                    if (_names[id] ?? home.customTile(id)?.title case final name?)
+                    if (_names[id] ?? home.customTile(id)?.title
+                        case final name?)
                       PopupMenuItem(value: id, child: Text(name)),
                 ],
                 child: const Padding(

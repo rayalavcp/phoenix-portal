@@ -187,6 +187,46 @@ class SchoolEvent {
   bool get earlyRelease => title.toLowerCase().contains('early release');
 }
 
+enum SchoolPhase { before, during, after, off, noBells }
+
+/// The school day as the tile shows it: [day] is the day it is about
+/// (today until the bell, then the next school day), [target] the moment
+/// counted down to (the bell to start, or the end while at school) and
+/// [from] where that wait began, for the ring.
+@immutable
+class SchoolMoment {
+  const SchoolMoment({
+    required this.phase,
+    required this.day,
+    this.start,
+    this.end,
+    this.target,
+    this.from,
+    this.earlyRelease = false,
+    this.offReason,
+  });
+  final SchoolPhase phase;
+  final DateTime day;
+  final DateTime? start;
+  final DateTime? end;
+  final DateTime? target;
+  final DateTime? from;
+  final bool earlyRelease;
+
+  /// Today's day-off event ("Thanksgiving break"), on a weekday off.
+  final String? offReason;
+
+  /// The share of the wait (or of the school day) gone, 0 to 1.
+  double progress(DateTime now) {
+    final t = target, f = from;
+    if (t == null || f == null || !t.isAfter(f)) return 0;
+    return (now.difference(f).inSeconds / t.difference(f).inSeconds).clamp(
+      0.0,
+      1.0,
+    );
+  }
+}
+
 class SchoolService {
   SchoolService(this._client, this._prefs, this._log, {this.homeAssistant});
 
@@ -519,6 +559,96 @@ class SchoolService {
     }
     if (now.isBefore(end)) return 'At school until ${_hm(end)}$early';
     return 'School is out for today';
+  }
+
+  /// Whether [day] is a school day: a weekday the calendar does not mark
+  /// as a day off.
+  bool isSchoolDay(DateTime day) =>
+      day.weekday <= DateTime.friday && !eventsOn(day).any((e) => e.noSchool);
+
+  /// The school day on or after [from] (to 60 days on), or null.
+  DateTime? schoolDayFrom(DateTime from, {int step = 1}) {
+    var d = DateTime(from.year, from.month, from.day);
+    for (var i = 0; i < 60; i++) {
+      if (isSchoolDay(d)) return d;
+      d = DateTime(d.year, d.month, d.day + step);
+    }
+    return null;
+  }
+
+  /// Where [now] stands against the school day, for the tile's countdown
+  /// ring: the day the tile is about, its bell times and what is counted
+  /// down to.
+  SchoolMoment moment(DateTime now) {
+    final today = DateTime(now.year, now.month, now.day);
+    final c = config.value;
+    final schoolToday = isSchoolDay(today);
+    final startToday = _at(today, c.startTime),
+        endToday = _at(today, c.endTime);
+    final hasBells = startToday != null && endToday != null;
+    final early = schoolToday && eventsOn(today).any((e) => e.earlyRelease);
+    if (hasBells && schoolToday && now.isBefore(endToday)) {
+      if (!now.isBefore(startToday)) {
+        return SchoolMoment(
+          phase: SchoolPhase.during,
+          day: today,
+          start: startToday,
+          end: endToday,
+          target: endToday,
+          from: startToday,
+          earlyRelease: early,
+        );
+      }
+      final prev = schoolDayFrom(
+        today.subtract(const Duration(days: 1)),
+        step: -1,
+      );
+      return SchoolMoment(
+        phase: SchoolPhase.before,
+        day: today,
+        start: startToday,
+        end: endToday,
+        target: startToday,
+        from: prev == null ? today : _at(prev, c.endTime)!,
+        earlyRelease: early,
+      );
+    }
+    final next = schoolDayFrom(today.add(const Duration(days: 1)));
+    final day = schoolToday && !hasBells ? today : (next ?? today);
+    if (!hasBells) {
+      return SchoolMoment(phase: SchoolPhase.noBells, day: day);
+    }
+    final prev = schoolToday
+        ? today
+        : schoolDayFrom(today.subtract(const Duration(days: 1)), step: -1);
+    return SchoolMoment(
+      phase: schoolToday ? SchoolPhase.after : SchoolPhase.off,
+      day: day,
+      start: _at(day, c.startTime),
+      end: _at(day, c.endTime),
+      target: next == null ? null : _at(next, c.startTime),
+      from: prev == null ? today : _at(prev, c.endTime),
+      earlyRelease: eventsOn(day).any((e) => e.earlyRelease),
+      offReason: schoolToday
+          ? null
+          : eventsOn(today).where((e) => e.noSchool).firstOrNull?.title,
+    );
+  }
+
+  /// The next [count] calendar events after today, one per title.
+  List<SchoolEvent> upcoming(DateTime now, {int count = 2}) {
+    final tomorrow = DateTime(now.year, now.month, now.day + 1);
+    final seen = <String>{};
+    final out = <SchoolEvent>[];
+    final sorted = [...events.value]
+      ..sort((a, b) => a.start.compareTo(b.start));
+    for (final e in sorted) {
+      if (e.end.isBefore(tomorrow) || e.end == tomorrow) continue;
+      if (!seen.add(e.title.toLowerCase())) continue;
+      out.add(e);
+      if (out.length == count) break;
+    }
+    return out;
   }
 
   void dispose() {
