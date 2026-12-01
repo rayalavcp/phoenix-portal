@@ -294,15 +294,18 @@ void main() {
     }
   });
 
-  testWidgets('no Set a timer without native Voice Satellite', (tester) async {
+  testWidgets('Set a timer without native Voice Satellite runs on the '
+      'kiosk', (tester) async {
     await size(tester, const Size(1280, 800));
     await tester.pumpWidget(app());
     await c.commands.execute('openTimers', const {});
     await tester.pump();
-    expect(find.byKey(const ValueKey('timers-add')), findsNothing);
+    // No Home Assistant voice: the kiosk keeps the timers itself, so the
+    // quick timers and Set a timer are there.
+    expect(c.voiceTimers.canStart, isTrue);
     await snapshot([timer('one', 600)]);
     await tester.pump();
-    expect(find.byKey(const ValueKey('timers-add')), findsNothing);
+    expect(find.byKey(const ValueKey('timers-add')), findsOneWidget);
     // Nor do the wheels open on a timer of the dashboard's integration.
     await tester.tap(find.byKey(const ValueKey('timers-hero-time')));
     await tester.pump();

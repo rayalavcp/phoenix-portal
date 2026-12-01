@@ -9,6 +9,7 @@ import '../../core/manager.dart';
 import '../analytics/usage_counters.dart';
 import '../settings/definitions.dart' as defs;
 import '../settings/settings_manager.dart';
+import 'phoenix_timers.dart';
 
 /// A countdown handed over by Voice Satellite. Times are epoch milliseconds.
 class VoiceTimer {
@@ -210,8 +211,13 @@ class VoiceTimerManager extends Manager {
   String _entity = '';
   StreamSubscription<VoiceTimersCleared>? _clearSub;
 
+  /// The kiosk's own timers, used when Voice Satellite is not there to
+  /// start them through Home Assistant.
+  late final phoenix = PhoenixTimers(bus, commands, clock: _clock);
+
   @override
   Future<void> init() async {
+    phoenix.init();
     _clearSub = bus.on<VoiceTimersCleared>().listen((_) {
       _clearLocalAlert();
       _entity = '';
@@ -434,10 +440,13 @@ class VoiceTimerManager extends Manager {
   }
 
   /// Whether a timer can be started from this kiosk's screen or its remote
-  /// admin: native Voice Satellite starts it through Home Assistant. With
-  /// the integration in the dashboard, timers are started by voice only.
-  bool get canStart =>
-      enabled &&
+  /// admin: always while timers are on. Native Voice Satellite starts it
+  /// through Home Assistant; without it the kiosk keeps it itself
+  /// ([PhoenixTimers]), so the quick timers work with no Home Assistant.
+  bool get canStart => enabled && settings != null;
+
+  /// Timers go through Home Assistant's native Voice Satellite.
+  bool get _viaVoice =>
       settings != null &&
       settings!.get(defs.voiceRuntime) == 'native' &&
       settings!.get(defs.voiceEnabled);
@@ -460,7 +469,9 @@ class VoiceTimerManager extends Manager {
   /// Whether [timer]'s time can be changed from here: a shared one is
   /// changed on the kiosk that owns it, this kiosk's own needs [canStart].
   bool canEdit(VoiceTimer timer) =>
-      !timer.finished && (timer.shared || canStart);
+      !timer.finished &&
+      (timer.shared ||
+          (canStart && (_viaVoice || _entity == PhoenixTimers.entity)));
 
   /// The longest a timer set by hand runs: a day less a second, what the
   /// wheels reach.
@@ -471,6 +482,11 @@ class VoiceTimerManager extends Manager {
   Future<String?> start({required int seconds, String name = ''}) async {
     if (!canStart) return 'Voice Satellite is off';
     final total = seconds.clamp(1, maxSeconds);
+    if (!_viaVoice) {
+      phoenix.start(total, name.trim());
+      unawaited(UsageCounters.bump(settings!, 'timers_by_hand'));
+      return null;
+    }
     final r = await commands.execute('voiceStartTimer', {
       'hours': total ~/ 3600,
       'minutes': total % 3600 ~/ 60,
@@ -1063,6 +1079,7 @@ class VoiceTimerManager extends Manager {
 
   @override
   Future<void> dispose() async {
+    phoenix.dispose();
     _ringStart?.cancel();
     _closeTimer?.cancel();
     _nearTimer?.cancel();

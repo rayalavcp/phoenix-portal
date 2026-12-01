@@ -19,6 +19,10 @@ Built from this branch and installed from `install/` (see `install/README.md`).
 - **Docs (2026-11-26):** new README and a wiki (`docs/wiki`) with mock
   screenshots made from sample data; leaderboard medals are icons (they look
   the same on every screen).
+- **Timers without Home Assistant (next build):** the Timers page's quick
+  timers and Set a timer work with no Voice Satellite: the Portal keeps the
+  timers itself (pause, resume, change the time, cancel, ring, dismiss).
+  With native Voice Satellite on they still go through Home Assistant.
 - **2026.12.29 (videos stay up):** Phoenix no longer pulls its home screen
   over a video or song playing in another app (Morphe YouTube full screen,
   for one). Both ways back hold while anything plays or a call is on: the
