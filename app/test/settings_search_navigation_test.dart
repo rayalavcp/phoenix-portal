@@ -133,10 +133,11 @@ void main() {
           'x:plugins:master',
         );
         expect(container.plugins.enabled.value, false);
-        // settingsPage only tells the plugin its page opened and closed.
+        // settingsPage only tells the plugin its page opened and closed;
+        // storage reads the size of its downloaded files.
         expect(
           calls.every(
-            (call) => ['list', 'state', 'settingsPage'].contains(call),
+            (call) => ['list', 'state', 'settingsPage', 'storage'].contains(call),
           ),
           true,
           reason: calls.toString(),

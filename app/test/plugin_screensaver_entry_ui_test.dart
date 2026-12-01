@@ -82,6 +82,11 @@ void main() {
       findsOneWidget,
     );
     expect(find.byType(SubpageSettingsScreen), findsOneWidget);
+    // The plugin page's Storage card reads every few seconds while it is
+    // open, each read giving up after 20 seconds: close it and let the
+    // last read's time run out.
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 21));
   });
 
   testWidgets('a stock mode has no plugin entry', (tester) async {
