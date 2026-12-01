@@ -374,8 +374,9 @@ Not yet seen on a device:
 ## Syncing with Kiosk Satellite (upstream)
 
 Phoenix has no shared git history with Kiosk Satellite: it began as a copy
-of upstream commit `510a3bde` (2026-11-20). **2026.12.23 merged upstream up
-to v2026.11.32 (`e5e6a48f`)**, so the next sync starts from `e5e6a48f`.
+of upstream commit `510a3bde` (2026-11-20). 2026.12.23 merged upstream up
+to v2026.11.32 (`e5e6a48f`); **2026.12.31 merged it up to `8d6651c3`
+(2026-11-30, after v2026.11.38)**, so the next sync starts from `8d6651c3`.
 
 How (read-only; never push to upstream, its push URL is disabled):
 
@@ -383,7 +384,7 @@ How (read-only; never push to upstream, its push URL is disabled):
 git remote add upstream https://github.com/jxlarrea/kiosk-satellite
 git remote set-url --push upstream DISABLED
 git fetch --depth=400 upstream main
-git diff --binary e5e6a48f upstream/main > /tmp/up.patch
+git diff --binary 8d6651c3 upstream/main > /tmp/up.patch
 git apply -3 --exclude='app/l10n/vendor/translations/*' \
   --exclude='app/l10n/vendor/metadata/reviews/*' \
   --exclude='app/lib/l10n/generated/*' --exclude='.github/workflows/release.yml' \

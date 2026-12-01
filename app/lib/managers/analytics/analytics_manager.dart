@@ -487,7 +487,7 @@ class AnalyticsManager extends Manager {
     // Native voice that is off reports nothing: whatever the engine last
     // loaded is not what the kiosk listens for.
     final native = s.get(defs.voiceRuntime) == 'native';
-    final nativeOn = native && s.get(defs.voiceEnabled);
+    final nativeOn = native && s.voiceSatelliteOn;
     var wakeEngine = '';
     var wakeWord = '';
     var wakeWord2 = '';
@@ -594,6 +594,8 @@ class AnalyticsManager extends Manager {
         for (final k in ['timers_started', 'timers_by_hand']) k: counts[k] ?? 0,
       if (s.get(defs.voiceTimersReceive))
         'timers_shared_received': counts['timers_shared_received'] ?? 0,
+      if (native && s.companionScreen)
+        'companion_sessions': counts['companion_sessions'] ?? 0,
     };
     // Timers: the switches of Settings > Timers, how many kiosks the timers
     // are shared with and roughly how often timers start, are set by hand
@@ -751,6 +753,9 @@ class AnalyticsManager extends Manager {
             groundControl['gc_arch'] = clip(install['arch']);
             groundControl['gc_cuda'] = clip(install['cuda']);
             groundControl['gc_on_gpu'] = install['onGpu'] == true;
+            if (install['gpu'] is String) {
+              groundControl['gc_gpu'] = clip(install['gpu']);
+            }
           }
           final people = data['people'];
           groundControl['gc_people'] = people is List ? people.length : 0;
@@ -761,8 +766,7 @@ class AnalyticsManager extends Manager {
               : model;
         }
       } catch (_) {}
-      final voiceMatch =
-          s.get(defs.voiceEnabled) && s.get(defs.voiceMatchEnabled);
+      final voiceMatch = s.voiceSatelliteOn && s.get(defs.voiceMatchEnabled);
       groundControl['voice_match_enabled'] = voiceMatch;
       if (voiceMatch) {
         final chosen = s.get(defs.voiceMatchPolicy) == 'people';
@@ -819,6 +823,9 @@ class AnalyticsManager extends Manager {
             groundControl['vision_match_calendar_focus'] = s.get(
               defs.calendarFaceFocus,
             );
+            groundControl['vision_match_glance_actions'] = s.get(
+              defs.screensaverGlanceFaceWho,
+            );
             groundControl['vision_match_screensaver_lock'] =
                 s.visible(defs.screensaverFaceLock) &&
                 s.get(defs.screensaverFaceLock);
@@ -871,6 +878,7 @@ class AnalyticsManager extends Manager {
       'wake_on_person': s.get(defs.screensaverDismissOnPerson),
       'wake_on_proximity': s.get(defs.screensaverDismissOnProximity),
       'voice_satellite': vs.state,
+      ..._companion(native),
       // The native satellite runs every turn itself; the switch is the
       // dashboard runtime's.
       'native_pipeline': native || s.get(defs.vsNativePipeline),
@@ -984,6 +992,7 @@ class AnalyticsManager extends Manager {
       'gesture_actions': actions.toList()..sort(),
       'kiosk_mode': s.get(defs.kioskEnabled),
       'lockdown': s.get(defs.lockdownEnabled),
+      'lockdown_allow_voice': s.get(defs.lockdownAllowVoice),
       'app_launcher': s.get(defs.launcherEnabled),
       'home_launcher': s.get(defs.homeLauncherEnabled),
       'ha_kiosk_mode': s.get(defs.haKioskMode),
@@ -1079,6 +1088,33 @@ class AnalyticsManager extends Manager {
   /// while the page is mid-load or showing something else, says nothing on
   /// its own, so an install that received a wake word config this session
   /// or heard the hook within the last week still reads 'integration'.
+  /// Companion screens: whether this kiosk is one, whether it is paired
+  /// and roughly how many sessions it showed, or how many companion
+  /// screens this kiosk has. Never the names or addresses of the kiosks.
+  Map<String, Object?> _companion(bool native) {
+    final s = _settings;
+    if (!native || !s.get(defs.voiceEnabled)) return const {};
+    if (s.companionScreen) {
+      return {
+        'companion_screen': true,
+        'companion_paired': s.get(defs.voiceCompanionOf).isNotEmpty,
+        'companion_sessions': UsageCounters.bucket(
+          _reportedCounts['companion_sessions'] ?? 0,
+        ),
+      };
+    }
+    var screens = 0;
+    try {
+      final list = jsonDecode(s.get(defs.voiceCompanionScreens));
+      if (list is List) {
+        screens = list
+            .where((e) => e is Map && e['status'] == 'accepted')
+            .length;
+      }
+    } catch (_) {}
+    return {'companion_screen': false, 'companion_screens': screens};
+  }
+
   Future<({String state, String skin})> _voiceSatellite({
     required bool configPushed,
   }) async {

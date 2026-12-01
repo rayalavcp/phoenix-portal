@@ -67,6 +67,8 @@ If Ground Control goes away mid-conversation, the provider's own speech detectio
 | Allow enrollment here | on | Lets the Ground Control app record a person's voice with this kiosk's microphone. |
 | **Trimming** | | |
 | Enable Trimming | on | Other voices are cut out between the words of the person who said the wake word, and the command ends when they stop. Off, Voice Match only says who is talking. |
+| **Wake Word Aligner** | | |
+| Enable Wake Word Aligner | on | The end of the wake word is left out of the command. Shows with **Talk right after the wake word** on. Needs Trimming on and the Wake Word Aligner on in Ground Control. |
 | **Isolation** | | |
 | Enable Isolation | on | Other voices talking over the user's words are removed too. Needs Trimming on and Isolation on in Ground Control. |
 

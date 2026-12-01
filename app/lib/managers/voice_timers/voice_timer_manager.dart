@@ -449,7 +449,7 @@ class VoiceTimerManager extends Manager {
   bool get _viaVoice =>
       settings != null &&
       settings!.get(defs.voiceRuntime) == 'native' &&
-      settings!.get(defs.voiceEnabled);
+      settings!.voiceSatelliteOn;
 
   /// Enable timers: off, the kiosk shows and rings no timers at all
   /// (issue #1508).
@@ -531,8 +531,10 @@ class VoiceTimerManager extends Manager {
     );
   }
 
-  /// What the remote admin's Timers page draws: every timer this kiosk
-  /// shows, the ringing ones first, with the time left as of now.
+  /// What the remote admin's Timers page and the JS API's getTimers draw:
+  /// every timer this kiosk shows, the ringing ones first, with the time
+  /// left as of now. `endsAt` is epoch milliseconds on this kiosk's clock,
+  /// null while a timer is paused or ringing.
   Map<String, Object?> status() {
     final now = _clock();
     Map<String, Object?> row(VoiceTimer t) => {
@@ -544,6 +546,9 @@ class VoiceTimerManager extends Manager {
       'finished': t.finished,
       'origin': t.origin,
       'canEdit': canEdit(t),
+      'endsAt': t.active && !t.finished
+          ? t.startedAt + t.totalSeconds * 1000
+          : null,
     };
     final ringing = {for (final t in alerts.value) t.id};
     return {

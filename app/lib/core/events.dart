@@ -236,6 +236,17 @@ class AdaptiveLightChanged extends AppEvent {
   final bool live;
 }
 
+/// The room's light level moved, or its source did (issue #1636): the
+/// Home Assistant entity adaptive brightness follows, else the device
+/// sensor. Night mode and plugins read this one. Internal-only.
+class RoomLightChanged extends AppEvent {
+  const RoomLightChanged({required this.source, required this.lux});
+
+  /// `sensor` or `entity`.
+  final String source;
+  final double lux;
+}
+
 /// A GPS fix arrived (issue #363): the location manager relays the native
 /// receiver's reading while Report location is on. Internal-only; the
 /// ESPHome surface mirrors it into the location sensors.
@@ -312,6 +323,12 @@ class FleetSyncChanged extends AppEvent {
 
   @override
   String get wireName => 'fleetsync';
+}
+
+/// Something about companion screens changed: the list, an invitation, a
+/// link coming up or going down.
+class CompanionChanged extends AppEvent {
+  const CompanionChanged();
 }
 
 /// The page's Home Assistant connection reported that the dashboard set
@@ -544,6 +561,11 @@ class VoiceInteractionChanged extends AppEvent {
   /// reading screen covers the whole display, so the screensaver is
   /// dismissed for it and the display is at its normal brightness.
   static const enrollmentReason = 'voice_match_enroll';
+
+  /// The reason a companion screen holds with while the kiosk it shows has
+  /// a voice session on screen: the screensaver waits and the music ducks
+  /// as for a turn of its own.
+  static const companionReason = 'companion';
 
   /// The reason the settings screen holds with while it is open. It only
   /// keeps ambient features away (the screensaver, the dashboard
@@ -876,6 +898,15 @@ class FaceLeft extends AppEvent {
 /// Ground Control person id, for the action card.
 class FaceCalendarFocused extends AppEvent {
   const FaceCalendarFocused({required this.id, required this.name});
+  final String id;
+  final String name;
+}
+
+/// At a Glance > Detect faces on Chosen people let a tap action run
+/// because this person is recognized at the kiosk. The recognition cards
+/// show it as an action.
+class FaceGlanceActionAllowed extends AppEvent {
+  const FaceGlanceActionAllowed({required this.id, required this.name});
   final String id;
   final String name;
 }

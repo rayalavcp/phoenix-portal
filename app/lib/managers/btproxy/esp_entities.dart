@@ -16,8 +16,6 @@ import 'dashboard_views.dart';
 import '../home_assistant/custom_pages.dart';
 import 'interaction_stamp.dart';
 import '../sendspin/music_assistant_api.dart';
-import '../screensaver/screensaver_manager.dart'
-    show currentScreensaverScheduleEntry;
 import '../settings/definitions.dart' as defs;
 import '../sendspin/sendspin_manager.dart' show SendspinManager;
 import '../settings/settings_manager.dart';
@@ -145,16 +143,9 @@ class EspEntitySurface {
   bool _deviceCameraPresent = false;
   bool _screensaverActive = false;
 
-  /// Whether the Now Playing view has something to show, mirrored from
-  /// the Sendspin manager's event: with a session up, that is the view on
-  /// screen.
-  bool _nowPlayingActive = false;
-
-  bool get _nowPlayingShown =>
-      _screensaverActive &&
-      _nowPlayingActive &&
-      _settings.get(defs.sendspinFullscreen) &&
-      currentScreensaverScheduleEntry(_settings)?['now_playing'] != false;
+  /// Whether the Now Playing view is on screen, mirrored from the
+  /// screensaver's event.
+  bool _nowPlayingShown = false;
 
   /// Whether the Voice Satellite entities are in this run's catalog, so a
   /// push never names an entity Home Assistant was never told about.
@@ -703,9 +694,7 @@ class EspEntitySurface {
     };
 
     final intercomOn = _settings.get(defs.intercomEnabled);
-    final nowPlayingListed =
-        _settings.get(defs.sendspinPlayerActive) &&
-        _settings.get(defs.sendspinFullscreen);
+    final nowPlayingListed = _settings.get(defs.sendspinPlayerActive);
     final catalog = <Map<String, Object?>>[
       // ── Controls ─────────────────────────────────────────────────────
       {
@@ -723,6 +712,12 @@ class EspEntitySurface {
           'name': 'LED Control Idle',
           'icon': 'mdi:led-on',
           'colorCapable': true,
+          // The Effect setting's looks, so an automation can pick one
+          // with the light.
+          'effects': [
+            for (final option in _settings.optionsFor(defs.ledIdleStyle))
+              defs.ledIdleStyle.optionLabels?[option] ?? option,
+          ],
           'category': 1,
         },
       {
@@ -733,8 +728,8 @@ class EspEntitySurface {
       },
       // The full-screen Now Playing view: on while it is on screen, and a
       // turn-on brings it up the way the kiosk menu entry does (a paused
-      // track opens paused). Only with the view enabled, like the menu
-      // entry: a switch that can only fail is worse than no switch.
+      // track opens paused). Only with the Sendspin player on, like the
+      // menu entry: a switch that can only fail is worse than no switch.
       if (nowPlayingListed)
         {
           'type': 'switch',
@@ -1620,7 +1615,7 @@ class EspEntitySurface {
   /// and actions exist only then.
   bool get _voiceNative =>
       _settings.get(defs.voiceRuntime) == 'native' &&
-      _settings.get(defs.voiceEnabled);
+      _settings.voiceSatelliteOn;
 
   /// Native Voice Satellite with Enable timers on: the timer sensors, the
   /// Mute timers switch and the timer actions exist only then.
@@ -2143,8 +2138,9 @@ class EspEntitySurface {
       }),
     );
     _subs.add(
-      bus.on<SendspinNowPlayingChanged>().listen((e) {
-        _nowPlayingActive = e.active;
+      bus.on<FullscreenViewChanged>().listen((e) {
+        if (e.view != 'nowPlaying') return;
+        _nowPlayingShown = e.shown;
         _send('now_playing', _nowPlayingShown);
       }),
     );
@@ -2525,6 +2521,20 @@ class EspEntitySurface {
             source: 'esphome',
           );
         }
+        // The effect by its label or its stored value, in any case, so
+        // "Candy Cane" works as well as "candy_cane".
+        final effect = map['effect'];
+        if (effect is String) {
+          final want = effect.trim().toLowerCase();
+          final def = defs.ledIdleStyle;
+          for (final option in _settings.optionsFor(def)) {
+            if (option == want ||
+                def.optionLabels?[option]?.toLowerCase() == want) {
+              await _settings.set(def, option, source: 'esphome');
+              break;
+            }
+          }
+        }
         // A command that changed nothing gets its answer too.
         await _sendLedIdle();
       case 'screensaver_active':
@@ -2817,6 +2827,8 @@ class EspEntitySurface {
       unawaited(_sendLedIdle());
       return;
     }
+    // The effect shows on the light and on its own select below.
+    if (e.key == defs.ledIdleStyle.key) unawaited(_sendLedIdle());
     for (final entry in _settingSwitches.entries) {
       if (entry.value.$3.key == e.key) {
         _send(entry.key, e.value == true);
@@ -2932,10 +2944,8 @@ class EspEntitySurface {
         ? DateTime.tryParse(due.data as String)
         : null;
     _sendCountdown();
-    final player = await commands.execute('sendspinStatus', const {});
-    if (player.ok && player.data is Map) {
-      _nowPlayingActive = (player.data as Map)['fullscreenActive'] == true;
-    }
+    final shown = await commands.execute('isNowPlayingShown', const {});
+    if (shown.ok && shown.data is bool) _nowPlayingShown = shown.data as bool;
     await _send('screensaver_active', _screensaverActive);
     await _send('now_playing', _nowPlayingShown);
     final media = await commands.execute('mediaPlayerState', const {});
@@ -3129,8 +3139,10 @@ class EspEntitySurface {
     final channels = [
       for (final c in color) (int.tryParse(c.trim()) ?? 255).clamp(0, 255),
     ];
+    final style = _settings.get(defs.ledIdleStyle);
     await _send('led_idle', {
       'on': _settings.get(defs.ledIdleEnabled),
+      'effect': defs.ledIdleStyle.optionLabels?[style] ?? style,
       'brightness': (_settings.get(defs.ledIdleBrightness) / 100).clamp(
         0.0,
         1.0,

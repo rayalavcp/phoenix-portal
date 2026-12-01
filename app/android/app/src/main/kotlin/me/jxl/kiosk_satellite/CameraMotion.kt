@@ -346,6 +346,13 @@ class CameraMotion(
      *  [analysisExecutor]. */
     @Volatile private var paused = false
 
+    /** Lockdown Mode or kiosk mode's Disable Gestures holds the finger
+     *  gestures: a session set up for hands keeps its frame rate and
+     *  analysis size but looks for no hand, here or on Ground Control.
+     *  Lifting it is instant, with no rebind. Set from the main thread,
+     *  read on [analysisExecutor]. */
+    @Volatile private var handsHeld = false
+
     private val rtspChannel = MethodChannel(messenger, "kiosk_satellite/camera/rtsp")
     private var rtsp: CameraRtspServer? = null
     private var onvifDiscovery: CameraOnvifDiscovery? = null
@@ -917,6 +924,10 @@ class CameraMotion(
                 setPaused((call.arguments as? Map<*, *>)?.get("paused") == true)
                 result.success(null)
             }
+            "setHandsHeld" -> {
+                setHandsHeld((call.arguments as? Map<*, *>)?.get("held") == true)
+                result.success(null)
+            }
             // The barcode scanner takes the camera next, and its own
             // CameraX binding must not meet a release still on its way.
             "release" -> {
@@ -972,6 +983,15 @@ class CameraMotion(
         if (on) onAnalysis { clearPresence() }
     }
 
+    /** Hold or release the hand looks (see [handsHeld]). Holding forgets the
+     *  tracked hand, as a pause does. */
+    private fun setHandsHeld(on: Boolean) {
+        if (handsHeld == on) return
+        handsHeld = on
+        Log.i(TAG, if (on) "hands held" else "hands released")
+        if (on) onAnalysis { clearPresence() }
+    }
+
     /** Forget the tracked hand and the recent-activity gate. Analyzer thread. */
     private fun clearPresence() {
         palmCount = 0
@@ -999,8 +1019,9 @@ class CameraMotion(
         val sameRtsp = boundRtsp && wantsRtsp && boundRtspServer === rtsp && boundVideoConfig == rtspConfig
         val sameIntercom = !boundRtsp && !wantsRtsp && boundIntercom != null && boundIntercom == wantsIntercom
         val canReuse = (sameRtsp || sameIntercom) && boundCamera != null &&
-            listOf("camera", "snapshotWidth", "snapshotHeight", "plugin").all { boundArguments?.get(it) == args?.get(it) }
+            listOf("camera", "rotation", "snapshotWidth", "snapshotHeight", "plugin").all { boundArguments?.get(it) == args?.get(it) }
         if (!canReuse) releaseCamera()
+        CameraRotation.apply(args?.get("rotation"))
         boundArguments = args
         boundRtsp = wantsRtsp
         boundIntercom = wantsIntercom
@@ -1021,6 +1042,7 @@ class CameraMotion(
         // Controls remain on the UI thread so a later voice pause or preview
         // command cannot be overwritten by queued analyzer configuration.
         paused = args?.get("paused") == true
+        handsHeld = args?.get("handsHeld") == true
         previewUntilNs = 0L
         onAnalysis {
             if (listenGeneration != myListen) return@onAnalysis
@@ -1304,7 +1326,7 @@ class CameraMotion(
                     Log.i(TAG, "camera $cameraId first frame ${image.width}x${image.height}, " +
                         "capture fallback=$captureLevel, RTSP=$boundRtsp")
                     CameraDiagnostics.record(diagnosticId, if (captureLevel > 0) "analysis recovered" else "first analysis frame", "camera=$cameraId, " +
-                        "actual=${image.width}x${image.height}, rotation=${image.imageInfo.rotationDegrees}, " +
+                        "actual=${image.width}x${image.height}, rotation=${image.imageInfo.rotationDegrees}, extraRotation=${CameraRotation.extraDegrees}, " +
                         "fallback=$captureLevel, RTSP=$boundRtsp")
                 }
                 analyze(image, sink, mySession)
@@ -1360,7 +1382,7 @@ class CameraMotion(
                                     finishRequest()
                                     return@setTransformationInfoListener
                                 }
-                                val transform = RtspVideoTransform(info.rotationDegrees,
+                                val transform = RtspVideoTransform(CameraRotation.turned(info.rotationDegrees),
                                     cameraInfo.sensorRotationDegrees,
                                     cameraInfo.lensFacing == CameraSelector.LENS_FACING_FRONT,
                                     info.hasCameraTransform())
@@ -1372,7 +1394,7 @@ class CameraMotion(
                                     // session. RTSP viewers keep their stream.
                                     val (turnedWidth, turnedHeight) = transform.outputDimensions(
                                         request.resolution.width, request.resolution.height)
-                                    val size = existing.outputSize
+                                    val size = existing.pictureSize
                                     if (videoServer == null && size != null &&
                                         (size.width != turnedWidth || size.height != turnedHeight)) {
                                         restartIntercomVideo(mySession)
@@ -1864,7 +1886,9 @@ class CameraMotion(
                     mainHandler.post { sink.success(mapOf("head" to (head != null), "x" to hx, "y" to hy, "w" to hw)) }
                 }
             }
-            if ((facesWanted || palmsWanted) && !paused) {
+            if ((facesWanted || (palmsWanted && !handsHeld)) && !paused) {
+                // The hand looks, unless held (see [handsHeld]).
+                val hands = fingersWanted && !handsHeld
                 val face = if (facesWanted && !remoteFaces) {
                     faceDetector ?: FaceDetector(context).also { faceDetector = it }
                 } else null
@@ -1882,14 +1906,14 @@ class CameraMotion(
                 // 20 or more in every measured raise; at a pinned frame rate
                 // the noise model settles so low that pixel jitter of 1 or 2
                 // trips 8 to 10 cells, so the magnitude has to be real too.
-                val bigChange = palmsWanted && !illumination && changed >= BURST_CELLS &&
+                val bigChange = hands && !illumination && changed >= BURST_CELLS &&
                     changedMagnitude / changed >= BURST_MAGNITUDE
                 if (bigChange) {
                     if (lastBigChangeNs == 0L || now - lastBigChangeNs > PALM_ENTRY_GAP_NS) {
                         entryStartNs = now
                     }
                     lastBigChangeNs = now
-                    noteActivity(cx0, cy0, cx1, cy1, image.imageInfo.rotationDegrees)
+                    noteActivity(cx0, cy0, cx1, cy1, CameraRotation.of(image))
                 }
                 val entering = lastBigChangeNs != 0L && now - lastBigChangeNs <= PALM_ENTRY_NS
                 val sprinting = palmCount > 0 && now - presenceSinceNs <= PALM_SPRINT_NS
@@ -1898,7 +1922,7 @@ class CameraMotion(
                 // by their latency, and the landmark stage keeps the
                 // looks from costing anything but time.
                 val duty = when {
-                    sprinting || (fingersWanted && (entering || palmCount > 0)) -> PALM_SPRINT_DUTY
+                    sprinting || (hands && (entering || palmCount > 0)) -> PALM_SPRINT_DUTY
                     palmCount > 0 || entering -> PALM_ACTIVE_DUTY
                     else -> VISION_DUTY
                 }
@@ -1920,7 +1944,7 @@ class CameraMotion(
                 // past that window before a look confirmed it, still gets
                 // its paced looks while anything at all changed recently:
                 // gating on the large change alone missed half the shows.
-                val worthIt = if (fingersWanted) {
+                val worthIt = if (hands) {
                     entering || palmCount > 0 || now - lastActivityNs <= window
                 } else {
                     now - lastActivityNs <= window ||
@@ -1931,7 +1955,7 @@ class CameraMotion(
                 // frame, after the same gate, at most one waiting at a time.
                 var remoteFace = false
                 var remoteHand = false
-                if (fingersWanted && worthIt) {
+                if (hands && worthIt) {
                     // The tracker's graph runs on several cores per frame
                     // (145% of one core when offered every frame), so
                     // frames are offered at a pace: four a second while a
@@ -2055,7 +2079,7 @@ class CameraMotion(
             val bytes = out.toByteArray()
             val costNs = SystemClock.elapsedRealtimeNanos() - startNs
             previewIntervalNs = max(PREVIEW_MIN_INTERVAL_NS, costNs * PREVIEW_DUTY)
-            val rotation = image.imageInfo.rotationDegrees
+            val rotation = CameraRotation.of(image)
             val mirror = boundFront
             mainHandler.post {
                 sink.success(mapOf("preview" to bytes, "rotation" to rotation, "mirror" to mirror))
@@ -2081,7 +2105,7 @@ class CameraMotion(
         now: Long,
         sink: EventChannel.EventSink,
     ): Boolean {
-        val face = detector.detect(image, image.imageInfo.rotationDegrees) ?: return false
+        val face = detector.detect(image, CameraRotation.of(image)) ?: return false
         Log.d(
             TAG,
             "face: width=${"%.2f".format(face.width)} score=${"%.2f".format(face.score)} " +
@@ -2107,7 +2131,7 @@ class CameraMotion(
      */
     private fun hurriedFaceLook(image: ImageProxy, now: Long, sink: EventChannel.EventSink) {
         if (!remoteFaces || !facesWanted || paused) return
-        if (remoteHands && fingersWanted) return
+        if (remoteHands && fingersWanted && !handsHeld) return
         if (!groundControl.hurried(now)) return
         val every = max(GroundControlVision.UNNAMED_INTERVAL_NS, groundControl.faceIntervalNs)
         if (now - lastVisionRunNs < every || groundControl.busy(now)) return
@@ -2176,7 +2200,7 @@ class CameraMotion(
                     handCropSide = 0f
                 }
             }
-            tracker.feed(image, image.imageInfo.rotationDegrees, now, handCropU, handCropV, handCropSide)
+            tracker.feed(image, CameraRotation.of(image), now, handCropU, handCropV, handCropSide)
         } catch (e: Throwable) {
             // Nothing in here may take the analyzer down (a missing native
             // library on some ABI would surface here as an Error).
@@ -2208,7 +2232,7 @@ class CameraMotion(
         val sink = activeSink ?: return
         // A result the tracker still had in flight at the pause would
         // resurrect the presence clearPresence just forgot.
-        if (paused) return
+        if (paused || handsHeld) return
         val now = System.nanoTime()
         var fingers = -1
         if (hands > 0 && read != null) {

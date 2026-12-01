@@ -19,6 +19,14 @@ Built from this branch and installed from `install/` (see `install/README.md`).
 - **Docs (2026-11-26):** new README and a wiki (`docs/wiki`) with mock
   screenshots made from sample data; leaderboard medals are icons (they look
   the same on every screen).
+- **2026.12.31 (Kiosk Satellite 2026.11.33 to 11.38 and later fixes):** At a Glance tap actions
+  (toggle a light or lock from the screensaver, with tap sounds, the dimmed screen kept dark),
+  a camera snapshot while a live stream connects, Camera rotation, video length limits in the
+  photo screensavers, Now Playing opens with "Now Playing" off and can hide album art or lyrics,
+  Night mode and plugins following a Home Assistant light sensor, timers for dashboards through
+  the JS API, companion screens, plugin storage, encoder size alignment for camera streaming,
+  and Ground Control fixes. English only; analytics stay off; nothing is sent to the original
+  project.
 - **App Store: Prism (2026.12.30):** [Prism](https://github.com/Yigder/Prism), a YouTube Music
   player with no ads and word-by-word lyrics, installs from its newest GitHub release and shows
   Update when a newer one is out.

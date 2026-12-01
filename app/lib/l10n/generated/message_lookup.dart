@@ -578,6 +578,7 @@ final _messages = <String, String Function(UiStrings)>{
   'gestureScreensaver': (s) => s.gestureScreensaver,
   'gestureScreensaverStop': (s) => s.gestureScreensaverStop,
   'gestureHoldMode': (s) => s.gestureHoldMode,
+  'gestureToggleEntity': (s) => s.gestureToggleEntity,
   'gestureRefresh': (s) => s.gestureRefresh,
   'gestureMediaPlayPause': (s) => s.gestureMediaPlayPause,
   'gestureHaKiosk': (s) => s.gestureHaKiosk,
@@ -1120,6 +1121,13 @@ final _messages = <String, String Function(UiStrings)>{
   'pluginDuplicate': (s) => s.pluginDuplicate,
   'pluginDone': (s) => s.pluginDone,
   'pluginRequired': (s) => s.pluginRequired,
+  'pluginStorage': (s) => s.pluginStorage,
+  'pluginStorageFiles': (s) => s.pluginStorageFiles,
+  'pluginStorageClearTitle': (s) => s.pluginStorageClearTitle,
+  'pluginStorageClearMessage': (s) => s.pluginStorageClearMessage,
+  'pluginStorageReadError': (s) => s.pluginStorageReadError,
+  'pluginStorageClearError': (s) => s.pluginStorageClearError,
+  'pluginStorageNote': (s) => s.pluginStorageNote,
   'pluginAddPlugin': (s) => s.pluginAddPlugin,
   'pluginInstallFromAGithubRepository': (s) =>
       s.pluginInstallFromAGithubRepository,
@@ -1536,6 +1544,12 @@ final _messages = <String, String Function(UiStrings)>{
   'settingCameraEnabledDescription': (s) => s.settingCameraEnabledDescription,
   'settingCameraDeviceTitle': (s) => s.settingCameraDeviceTitle,
   'settingCameraDeviceDescription': (s) => s.settingCameraDeviceDescription,
+  'settingCameraRotationTitle': (s) => s.settingCameraRotationTitle,
+  'settingCameraRotationDescription': (s) => s.settingCameraRotationDescription,
+  'cameraRotationAutomatic': (s) => s.cameraRotationAutomatic,
+  'cameraRotationClockwise': (s) => s.cameraRotationClockwise,
+  'cameraRotationUpsideDown': (s) => s.cameraRotationUpsideDown,
+  'cameraRotationCounterclockwise': (s) => s.cameraRotationCounterclockwise,
   'settingCameraSnapshotResolutionTitle': (s) =>
       s.settingCameraSnapshotResolutionTitle,
   'settingCameraSnapshotResolutionDescription': (s) =>
@@ -1703,6 +1717,10 @@ final _messages = <String, String Function(UiStrings)>{
   'cameraStreamsServerRequired': (s) => s.cameraStreamsServerRequired,
   'cameraStreamsStreamRequired': (s) => s.cameraStreamsStreamRequired,
   'cameraStreamsEntityRequired': (s) => s.cameraStreamsEntityRequired,
+  'cameraStreamsSnapshotSourceRequired': (s) =>
+      s.cameraStreamsSnapshotSourceRequired,
+  'cameraStreamsSnapshotEntityRequired': (s) =>
+      s.cameraStreamsSnapshotEntityRequired,
   'cameraStreamsWhepRequired': (s) => s.cameraStreamsWhepRequired,
   'cameraStreamsCameraNotFound': (s) => s.cameraStreamsCameraNotFound,
   'cameraStreamsListRequired': (s) => s.cameraStreamsListRequired,
@@ -1729,6 +1747,10 @@ final _messages = <String, String Function(UiStrings)>{
   'settingCameraPreferHlsTitle': (s) => s.settingCameraPreferHlsTitle,
   'settingCameraPreferHlsDescription': (s) =>
       s.settingCameraPreferHlsDescription,
+  'settingCameraSnapshotWhileConnectingTitle': (s) =>
+      s.settingCameraSnapshotWhileConnectingTitle,
+  'settingCameraSnapshotWhileConnectingDescription': (s) =>
+      s.settingCameraSnapshotWhileConnectingDescription,
   'settingCameraSingleAudioTitle': (s) => s.settingCameraSingleAudioTitle,
   'settingCameraSingleAudioDescription': (s) =>
       s.settingCameraSingleAudioDescription,
@@ -1778,6 +1800,11 @@ final _messages = <String, String Function(UiStrings)>{
   'cameraStreamsStreamName': (s) => s.cameraStreamsStreamName,
   'cameraStreamsGo2RtcStreamName': (s) => s.cameraStreamsGo2RtcStreamName,
   'cameraStreamsFullscreen': (s) => s.cameraStreamsFullscreen,
+  'cameraStreamsSnapshot': (s) => s.cameraStreamsSnapshot,
+  'cameraStreamsSnapshotOwn': (s) => s.cameraStreamsSnapshotOwn,
+  'cameraStreamsSnapshotGo2Rtc': (s) => s.cameraStreamsSnapshotGo2Rtc,
+  'cameraStreamsSnapshotHaCamera': (s) => s.cameraStreamsSnapshotHaCamera,
+  'cameraStreamsSnapshotCamera': (s) => s.cameraStreamsSnapshotCamera,
   'cameraStreamsWhep': (s) => s.cameraStreamsWhep,
   'cameraStreamsSaveCameraFailed': (s) => s.cameraStreamsSaveCameraFailed,
   'cameraStreamsDeleteCameraHelp': (s) => s.cameraStreamsDeleteCameraHelp,
@@ -2542,12 +2569,16 @@ final _messages = <String, String Function(UiStrings)>{
   'recognitionCardLockdownOff': (s) => s.recognitionCardLockdownOff,
   'recognitionCardVoiceConfirmed': (s) => s.recognitionCardVoiceConfirmed,
   'recognitionCardCalendarFocused': (s) => s.recognitionCardCalendarFocused,
+  'recognitionCardGlanceActionAllowed': (s) =>
+      s.recognitionCardGlanceActionAllowed,
   'settingVisionMatchPresenceSensorsTitle': (s) =>
       s.settingVisionMatchPresenceSensorsTitle,
   'settingVisionMatchPresenceSensorsDescription': (s) =>
       s.settingVisionMatchPresenceSensorsDescription,
   'settingVisionMatchLinkGestureWhoDescription': (s) =>
       s.settingVisionMatchLinkGestureWhoDescription,
+  'settingVisionMatchLinkGlanceWhoDescription': (s) =>
+      s.settingVisionMatchLinkGlanceWhoDescription,
   'settingVisionMatchLinkCalendarFocusDescription': (s) =>
       s.settingVisionMatchLinkCalendarFocusDescription,
   'haCustomPages': (s) => s.haCustomPages,
@@ -2906,6 +2937,10 @@ final _messages = <String, String Function(UiStrings)>{
   'settingKioskDisableGesturesTitle': (s) => s.settingKioskDisableGesturesTitle,
   'settingKioskDisableGesturesDescription': (s) =>
       s.settingKioskDisableGesturesDescription,
+  'settingKioskDisableGlanceActionsTitle': (s) =>
+      s.settingKioskDisableGlanceActionsTitle,
+  'settingKioskDisableGlanceActionsDescription': (s) =>
+      s.settingKioskDisableGlanceActionsDescription,
   'kioskGestureTaps5': (s) => s.kioskGestureTaps5,
   'kioskGestureTaps7': (s) => s.kioskGestureTaps7,
   'kioskGestureTaps5Hold': (s) => s.kioskGestureTaps5Hold,
@@ -2944,6 +2979,44 @@ final _messages = <String, String Function(UiStrings)>{
   'settingLedIdleStyleDescription': (s) => s.settingLedIdleStyleDescription,
   'settingLedIdleStyleOptionSolid': (s) => s.settingLedIdleStyleOptionSolid,
   'settingLedIdleStyleOptionBreathe': (s) => s.settingLedIdleStyleOptionBreathe,
+  'settingLedIdleStyleOptionPulse': (s) => s.settingLedIdleStyleOptionPulse,
+  'settingLedIdleStyleOptionHeartbeat': (s) =>
+      s.settingLedIdleStyleOptionHeartbeat,
+  'settingLedIdleStyleOptionWave': (s) => s.settingLedIdleStyleOptionWave,
+  'settingLedIdleStyleOptionShimmer': (s) => s.settingLedIdleStyleOptionShimmer,
+  'settingLedIdleStyleOptionSparkle': (s) => s.settingLedIdleStyleOptionSparkle,
+  'settingLedIdleStyleOptionFlicker': (s) => s.settingLedIdleStyleOptionFlicker,
+  'settingLedIdleStyleOptionComet': (s) => s.settingLedIdleStyleOptionComet,
+  'settingLedIdleStyleOptionMarquee': (s) => s.settingLedIdleStyleOptionMarquee,
+  'settingLedIdleStyleOptionSweep': (s) => s.settingLedIdleStyleOptionSweep,
+  'settingLedIdleStyleOptionFan': (s) => s.settingLedIdleStyleOptionFan,
+  'settingLedIdleStyleOptionFill': (s) => s.settingLedIdleStyleOptionFill,
+  'settingLedIdleStyleOptionTwinOrbit': (s) =>
+      s.settingLedIdleStyleOptionTwinOrbit,
+  'settingLedIdleStyleOptionPendulum': (s) =>
+      s.settingLedIdleStyleOptionPendulum,
+  'settingLedIdleStyleOptionRainbow': (s) => s.settingLedIdleStyleOptionRainbow,
+  'settingLedIdleStyleOptionColorCycle': (s) =>
+      s.settingLedIdleStyleOptionColorCycle,
+  'settingLedIdleStyleOptionRainbowComet': (s) =>
+      s.settingLedIdleStyleOptionRainbowComet,
+  'settingLedIdleStyleOptionRainbowSparkle': (s) =>
+      s.settingLedIdleStyleOptionRainbowSparkle,
+  'settingLedIdleStyleOptionCandlelight': (s) =>
+      s.settingLedIdleStyleOptionCandlelight,
+  'settingLedIdleStyleOptionCampfire': (s) =>
+      s.settingLedIdleStyleOptionCampfire,
+  'settingLedIdleStyleOptionLava': (s) => s.settingLedIdleStyleOptionLava,
+  'settingLedIdleStyleOptionNorthernLights': (s) =>
+      s.settingLedIdleStyleOptionNorthernLights,
+  'settingLedIdleStyleOptionSunset': (s) => s.settingLedIdleStyleOptionSunset,
+  'settingLedIdleStyleOptionOcean': (s) => s.settingLedIdleStyleOptionOcean,
+  'settingLedIdleStyleOptionFrost': (s) => s.settingLedIdleStyleOptionFrost,
+  'settingLedIdleStyleOptionForest': (s) => s.settingLedIdleStyleOptionForest,
+  'settingLedIdleStyleOptionCandyCane': (s) =>
+      s.settingLedIdleStyleOptionCandyCane,
+  'settingLedIdleStyleOptionHoliday': (s) => s.settingLedIdleStyleOptionHoliday,
+  'settingLedIdleStyleOptionNeon': (s) => s.settingLedIdleStyleOptionNeon,
   'settingLedVoiceEnabledTitle': (s) => s.settingLedVoiceEnabledTitle,
   'settingLedVoiceEnabledDescription': (s) =>
       s.settingLedVoiceEnabledDescription,
@@ -3033,6 +3106,12 @@ final _messages = <String, String Function(UiStrings)>{
       s.settingLockdownAllowScreensaverTitle,
   'settingLockdownAllowScreensaverDescription': (s) =>
       s.settingLockdownAllowScreensaverDescription,
+  'settingLockdownAllowGlanceTitle': (s) => s.settingLockdownAllowGlanceTitle,
+  'settingLockdownAllowGlanceDescription': (s) =>
+      s.settingLockdownAllowGlanceDescription,
+  'settingLockdownAllowVoiceTitle': (s) => s.settingLockdownAllowVoiceTitle,
+  'settingLockdownAllowVoiceDescription': (s) =>
+      s.settingLockdownAllowVoiceDescription,
   'settingLockdownExitGestureTitle': (s) => s.settingLockdownExitGestureTitle,
   'settingLockdownExitGestureDescription': (s) =>
       s.settingLockdownExitGestureDescription,
@@ -3237,6 +3316,14 @@ final _messages = <String, String Function(UiStrings)>{
   'mediaFillOff': (s) => s.mediaFillOff,
   'mediaFillSmart': (s) => s.mediaFillSmart,
   'mediaFillAlways': (s) => s.mediaFillAlways,
+  'settingSendspinFullscreenSplitHideArtTitle': (s) =>
+      s.settingSendspinFullscreenSplitHideArtTitle,
+  'settingSendspinFullscreenSplitHideArtDescription': (s) =>
+      s.settingSendspinFullscreenSplitHideArtDescription,
+  'settingSendspinFullscreenSplitHideLyricsTitle': (s) =>
+      s.settingSendspinFullscreenSplitHideLyricsTitle,
+  'settingSendspinFullscreenSplitHideLyricsDescription': (s) =>
+      s.settingSendspinFullscreenSplitHideLyricsDescription,
   'mediaPickPlayer': (s) => s.mediaPickPlayer,
   'mediaMaPlayer': (s) => s.mediaMaPlayer,
   'mediaHaPlayer': (s) => s.mediaHaPlayer,
@@ -3955,6 +4042,11 @@ final _messages = <String, String Function(UiStrings)>{
   'screensaverOverlayName': (s) => s.screensaverOverlayName,
   'screensaverOverlayNameHelp': (s) => s.screensaverOverlayNameHelp,
   'screensaverOverlayValue': (s) => s.screensaverOverlayValue,
+  'screensaverOverlayTapAction': (s) => s.screensaverOverlayTapAction,
+  'screensaverOverlayShowConfirmation': (s) =>
+      s.screensaverOverlayShowConfirmation,
+  'screensaverOverlayShowConfirmationHelp': (s) =>
+      s.screensaverOverlayShowConfirmationHelp,
   'screensaverOverlayState': (s) => s.screensaverOverlayState,
   'screensaverOverlayEntityRequired': (s) => s.screensaverOverlayEntityRequired,
   'screensaverOverlaySearching': (s) => s.screensaverOverlaySearching,
@@ -4158,6 +4250,18 @@ final _messages = <String, String Function(UiStrings)>{
       s.settingScreensaverGlanceNowPlayingTitle,
   'settingScreensaverGlanceNowPlayingDescription': (s) =>
       s.settingScreensaverGlanceNowPlayingDescription,
+  'settingScreensaverGlanceHapticsTitle': (s) =>
+      s.settingScreensaverGlanceHapticsTitle,
+  'settingScreensaverGlanceHapticsDescription': (s) =>
+      s.settingScreensaverGlanceHapticsDescription,
+  'settingScreensaverGlanceTapSoundDescription': (s) =>
+      s.settingScreensaverGlanceTapSoundDescription,
+  'settingScreensaverGlanceTapSoundVolumeDescription': (s) =>
+      s.settingScreensaverGlanceTapSoundVolumeDescription,
+  'settingScreensaverGlanceFaceWhoDescription': (s) =>
+      s.settingScreensaverGlanceFaceWhoDescription,
+  'settingScreensaverGlanceFacePeopleDescription': (s) =>
+      s.settingScreensaverGlanceFacePeopleDescription,
   'screensaverOverlayShowing': (s) => s.screensaverOverlayShowing,
   'screensaverOverlayNone': (s) => s.screensaverOverlayNone,
   'screensaverOverlayGlancePage': (s) => s.screensaverOverlayGlancePage,
@@ -4398,6 +4502,11 @@ final _messages = <String, String Function(UiStrings)>{
   'screensaverMediaVideoLengthFull': (s) => s.screensaverMediaVideoLengthFull,
   'screensaverMediaVideoLengthInterval': (s) =>
       s.screensaverMediaVideoLengthInterval,
+  'screensaverMediaVideoLength15': (s) => s.screensaverMediaVideoLength15,
+  'screensaverMediaVideoLength30': (s) => s.screensaverMediaVideoLength30,
+  'screensaverMediaVideoLength60': (s) => s.screensaverMediaVideoLength60,
+  'screensaverMediaVideoLength120': (s) => s.screensaverMediaVideoLength120,
+  'screensaverMediaVideoLength300': (s) => s.screensaverMediaVideoLength300,
   'settingScreensaverImageIntervalDescription': (s) =>
       s.settingScreensaverImageIntervalDescription,
   'settingScreensaverPhotoIntervalDescription': (s) =>
@@ -4992,6 +5101,48 @@ final _messages = <String, String Function(UiStrings)>{
   'voiceChimeAnnounceVolumeTitle': (s) => s.voiceChimeAnnounceVolumeTitle,
   'voiceChimeVolumeDescription': (s) => s.voiceChimeVolumeDescription,
   'voiceChimesSoundsHint': (s) => s.voiceChimesSoundsHint,
+  'voiceCompanionScreens': (s) => s.voiceCompanionScreens,
+  'voiceCompanionScreensHint': (s) => s.voiceCompanionScreensHint,
+  'voiceCompanionPairedScreens': (s) => s.voiceCompanionPairedScreens,
+  'voiceCompanionRemoved': (s) => s.voiceCompanionRemoved,
+  'voiceCompanionNotConnected': (s) => s.voiceCompanionNotConnected,
+  'voiceCompanionInvitation': (s) => s.voiceCompanionInvitation,
+  'voiceCompanionInvitationRow': (s) => s.voiceCompanionInvitationRow,
+  'voiceCompanionDecline': (s) => s.voiceCompanionDecline,
+  'voiceCompanionAccept': (s) => s.voiceCompanionAccept,
+  'voiceCompanionShows': (s) => s.voiceCompanionShows,
+  'voiceCompanionRefused': (s) => s.voiceCompanionRefused,
+  'voiceCompanionShowsHere': (s) => s.voiceCompanionShowsHere,
+  'voiceCompanionWaiting': (s) => s.voiceCompanionWaiting,
+  'voiceCompanionStopTitle': (s) => s.voiceCompanionStopTitle,
+  'voiceCompanionStopMessage': (s) => s.voiceCompanionStopMessage,
+  'voiceCompanionRemove': (s) => s.voiceCompanionRemove,
+  'voiceCompanionAdd': (s) => s.voiceCompanionAdd,
+  'voiceCompanionAddHelp': (s) => s.voiceCompanionAddHelp,
+  'voiceCompanionPending': (s) => s.voiceCompanionPending,
+  'voiceCompanionDeclined': (s) => s.voiceCompanionDeclined,
+  'voiceCompanionLeft': (s) => s.voiceCompanionLeft,
+  'voiceCompanionShowsThis': (s) => s.voiceCompanionShowsThis,
+  'voiceCompanionRemoveMessage': (s) => s.voiceCompanionRemoveMessage,
+  'voiceCompanionUnsupported': (s) => s.voiceCompanionUnsupported,
+  'voiceCompanionModeOffThere': (s) => s.voiceCompanionModeOffThere,
+  'voiceCompanionShowsAnother': (s) => s.voiceCompanionShowsAnother,
+  'voiceCompanionNoKiosks': (s) => s.voiceCompanionNoKiosks,
+  'voiceCompanionInviteTitle': (s) => s.voiceCompanionInviteTitle,
+  'voiceCompanionInviteMessage': (s) => s.voiceCompanionInviteMessage,
+  'voiceCompanionStatusWaiting': (s) => s.voiceCompanionStatusWaiting,
+  'voiceCompanionNotPaired': (s) => s.voiceCompanionNotPaired,
+  'voiceCompanionErrorVoiceOff': (s) => s.voiceCompanionErrorVoiceOff,
+  'voiceCompanionErrorOffline': (s) => s.voiceCompanionErrorOffline,
+  'voiceCompanionErrorListed': (s) => s.voiceCompanionErrorListed,
+  'voiceCompanionErrorNoAnswer': (s) => s.voiceCompanionErrorNoAnswer,
+  'voiceCompanionErrorRefused': (s) => s.voiceCompanionErrorRefused,
+  'voiceCompanionErrorNoScreen': (s) => s.voiceCompanionErrorNoScreen,
+  'voiceCompanionErrorNoInvite': (s) => s.voiceCompanionErrorNoInvite,
+  'voiceCompanionErrorNotCompanion': (s) => s.voiceCompanionErrorNotCompanion,
+  'settingVoiceCompanionModeTitle': (s) => s.settingVoiceCompanionModeTitle,
+  'settingVoiceCompanionModeDescription': (s) =>
+      s.settingVoiceCompanionModeDescription,
   'settingVoiceShowCommandTitle': (s) => s.settingVoiceShowCommandTitle,
   'settingVoiceShowCommandDescription': (s) =>
       s.settingVoiceShowCommandDescription,
@@ -5061,6 +5212,7 @@ final _messages = <String, String Function(UiStrings)>{
   'voiceSectionSpeaker': (s) => s.voiceSectionSpeaker,
   'voiceSectionRecognition': (s) => s.voiceSectionRecognition,
   'voiceSectionTrimming': (s) => s.voiceSectionTrimming,
+  'voiceSectionWakeWordAligner': (s) => s.voiceSectionWakeWordAligner,
   'voiceSectionIsolation': (s) => s.voiceSectionIsolation,
   'voiceSectionWakeCommand': (s) => s.voiceSectionWakeCommand,
   'voiceSectionTimerEnds': (s) => s.voiceSectionTimerEnds,
@@ -5380,6 +5532,10 @@ final _messages = <String, String Function(UiStrings)>{
   'settingVoiceMatchTrimmingTitle': (s) => s.settingVoiceMatchTrimmingTitle,
   'settingVoiceMatchTrimmingDescription': (s) =>
       s.settingVoiceMatchTrimmingDescription,
+  'settingVoiceMatchWakeWordAlignerTitle': (s) =>
+      s.settingVoiceMatchWakeWordAlignerTitle,
+  'settingVoiceMatchWakeWordAlignerDescription': (s) =>
+      s.settingVoiceMatchWakeWordAlignerDescription,
   'settingVoiceMatchIsolationTitle': (s) => s.settingVoiceMatchIsolationTitle,
   'settingVoiceMatchIsolationDescription': (s) =>
       s.settingVoiceMatchIsolationDescription,

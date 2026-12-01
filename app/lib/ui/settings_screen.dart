@@ -37,6 +37,7 @@ import '../managers/person/person_sensor_manager.dart' show LogAccess;
 import '../managers/sendspin/session_player.dart' show SessionPlayer;
 import '../managers/sendspin/sendspin_manager.dart' show SendspinManager;
 import '../managers/plugins/plugin_players.dart' show PluginPlayers;
+import '../managers/screen/adaptive_light_manager.dart' show followsLightEntity;
 import '../managers/service/service_manager.dart'
     show batteryAdbHint, overlayAdbHint;
 import '../managers/settings/export_filename.dart';
@@ -58,6 +59,7 @@ import 'glance_rows.dart';
 import 'esphome_entity_picker.dart';
 import 'camera_settings.dart';
 import 'tls_settings.dart';
+import 'companion_settings.dart';
 import 'fleet_settings.dart';
 import 'camera_views_picker.dart';
 import 'dashboard_view_picker.dart';
@@ -3195,6 +3197,7 @@ class _CategoryContentState extends State<_CategoryContent> {
       (category: 'Screensaver', def: screensaverFacePeople),
       (category: 'Kiosk', def: kioskFacePeople),
       (category: 'Lockdown', def: lockdownFacePeople),
+      (category: 'Screensaver', def: screensaverGlanceFacePeople),
     ])
       if (widget.category == people.category)
         people.def.key: SearchLandingTarget(
@@ -3403,8 +3406,12 @@ class _CategoryContentState extends State<_CategoryContent> {
     },
     // The Clock screensaver's Night mode (issue #391) has nothing to
     // watch without the sensor either: same disabled switch, same reason.
-    // Mirrored on the remote (notices.js, updateClockNightRows).
-    if (widget.category == 'Screensaver' && !container.device.hasLightSensor)
+    // The Home Assistant entity adaptive brightness follows stands in for
+    // a missing sensor (issue #1636). Mirrored on the remote (notices.js,
+    // updateClockNightRows).
+    if (widget.category == 'Screensaver' &&
+        !container.device.hasLightSensor &&
+        !followsLightEntity(container.settings))
       screensaverClockNight.key: SearchLandingTarget(
         id: screensaverClockNight.key,
         child: SwitchListTile(
@@ -4221,6 +4228,14 @@ class _CategoryContentState extends State<_CategoryContent> {
           if (def.subpage == subpage) def,
       ];
       switch (subpage) {
+        case 'Companion screens':
+          return [CompanionScreensPage(container: container)];
+        case 'Conversation' when container.settings.companionScreen:
+          // How long it stays is the kiosk's whose session it is.
+          return sectioned([
+            for (final def in pageDefs)
+              if (!companionHiddenSettings.contains(def.key)) def,
+          ]);
         case 'Assistant':
           return [
             SectionHeading(voiceText(context, 'Pipelines')),
@@ -4696,6 +4711,9 @@ extension on _CategoryContentState {
   List<Widget> _nativeVsContent(AppContainer container) {
     final settings = container.settings;
     final enabled = settings.get(voiceEnabled);
+    // A companion screen runs no satellite of its own: only the switch,
+    // the status and the pages about how the sessions look are left.
+    final companion = settings.companionScreen;
     void changed() => _rebuild();
     SettingTile tile(SettingDef<Object> def) =>
         SettingTile(container: container, def: def, onChanged: changed);
@@ -4706,7 +4724,7 @@ extension on _CategoryContentState {
           container: container,
           rows: [
             tile(voiceEnabled),
-            if (enabled) ...[
+            if (enabled && !companion) ...[
               tile(voiceMute),
               for (final def in [
                 wakeWordBackground,
@@ -4717,7 +4735,14 @@ extension on _CategoryContentState {
           ],
         ),
       ),
-      if (enabled) ...[
+      if (enabled && companion)
+        for (final page in const [
+          'Appearance',
+          'Conversation',
+          'Companion screens',
+        ])
+          _subpageEntryCard(container, 'Voice Satellite', page),
+      if (enabled && !companion) ...[
         for (final page in const [
           'Wake Word',
           'Assistant',
@@ -4725,6 +4750,7 @@ extension on _CategoryContentState {
           'Appearance',
           'Conversation',
           'Chimes',
+          'Companion screens',
         ])
           _subpageEntryCard(container, 'Voice Satellite', page),
         SectionHeading(voiceText(context, 'Wake Word Tester')),

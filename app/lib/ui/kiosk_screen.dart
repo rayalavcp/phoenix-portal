@@ -70,6 +70,7 @@ import 'camera_view_overlay.dart';
 import 'code_scanner.dart';
 import 'face_preview_overlay.dart';
 import 'recognition_card_overlay.dart';
+import 'companion_settings.dart';
 import 'fleet_settings.dart';
 import 'intercom_settings.dart';
 import 'back_nav.dart';
@@ -2370,8 +2371,12 @@ class _KioskScreenState extends State<KioskScreen>
                     // with the blackout toggle. The exit gesture still works:
                     // its taps are counted natively before Flutter sees them.
                     if (c.kiosk.lockdownActive)
-                      LockdownShield(
-                        blackout: c.settings.get(defs.lockdownBlackout),
+                      ValueListenableBuilder<bool>(
+                        valueListenable: c.kiosk.glanceThroughShield,
+                        builder: (context, through, _) => LockdownShield(
+                          blackout: c.settings.get(defs.lockdownBlackout),
+                          glanceThrough: through,
+                        ),
                       ),
                     // Vision Match > Recognition cards: over everything but
                     // an alarm, including the lockdown shield and the voice
@@ -2390,6 +2395,8 @@ class _KioskScreenState extends State<KioskScreen>
                     // A fleet invitation: above the shield, since answering
                     // it is an admin act the shield must not swallow.
                     FleetInviteOverlay(container: c),
+                    // A companion screen invitation, the same way.
+                    CompanionInviteOverlay(container: c),
                   ],
                 ),
               );

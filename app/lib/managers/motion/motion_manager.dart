@@ -281,19 +281,45 @@ class MotionManager extends Manager {
       _settings.get(defs.screensaverEnabled) &&
       _settings.get(defs.cameraEnabled);
 
-  /// The hand leg: a gesture mapping wants a raised hand, the camera is
-  /// on, and gestures are not suppressed (Lockdown Mode, kiosk mode's
-  /// Disable Gestures). Screen-on is applied where the leg is consulted,
-  /// like the postpone legs: nobody raises a hand at a dark panel.
+  /// The hand leg: a gesture mapping wants a raised hand and the camera
+  /// is on. Screen-on is applied where the leg is consulted, like the
+  /// postpone legs: nobody raises a hand at a dark panel. Lockdown Mode
+  /// and kiosk mode's Disable Gestures only hold it ([_handsHeld]).
   bool get palmEnabled =>
       _support.hands &&
       hasFingersTrigger(
         decodeGestureMappings(_settings.get(defs.gestureMappings)),
       ) &&
-      _settings.get(defs.cameraEnabled) &&
-      !_settings.get(defs.lockdownEnabled) &&
-      !(_settings.get(defs.kioskEnabled) &&
+      _settings.get(defs.cameraEnabled);
+
+  /// Lockdown Mode or kiosk mode's Disable Gestures suppresses the finger
+  /// gestures. A session set up for hands keeps that setup and the native
+  /// side stops looking (NativeMotion.setHandsHeld), so turning either off
+  /// costs no camera restart. Turning Lockdown Mode off for a face used to
+  /// restart the camera, and the screensaver waited seconds for the next
+  /// look. A held hand leg alone keeps no camera running.
+  bool get _handsHeld =>
+      _settings.get(defs.lockdownEnabled) ||
+      (_settings.get(defs.kioskEnabled) &&
           _settings.get(defs.kioskDisableGestures));
+
+  /// What the running session was last told about [_handsHeld].
+  bool _streamHandsHeld = false;
+
+  void _syncHandsHeld() {
+    final held = _handsHeld;
+    if (_camera == null || held == _streamHandsHeld) return;
+    _streamHandsHeld = held;
+    log.info(name, held ? 'hand looks held' : 'hand looks released');
+    unawaited(
+      NativeMotion.setHandsHeld(held).catchError((Object e) {
+        log.debug(name, 'setHandsHeld($held) failed: $e');
+      }),
+    );
+    if (held && _streamPalms) {
+      bus.publish(const PalmDetected(hands: 0, fingers: null));
+    }
+  }
 
   /// What the running native stream was asked to emit, so a change in
   /// any (the screensaver starting under a face-only setup while the
@@ -319,6 +345,15 @@ class MotionManager extends Manager {
   /// sensor orientation with their rotation and mirroring alongside
   /// (see [FacePreviewFrame]).
   final facePreview = ValueNotifier<FacePreviewFrame?>(null);
+
+  /// A camera preview is on its way or showing, from the moment a face
+  /// asks for one until it ends. The recognition cards step aside for it
+  /// before its first frame lands, so a card never shows in its corner
+  /// and beside the preview at once. It goes back to false when no frame
+  /// comes within [previewFirstFrame].
+  final previewComing = ValueNotifier<bool>(false);
+  Timer? _previewWait;
+  static const previewFirstFrame = Duration(seconds: 1);
 
   /// Whether a session should ask for the preview: the switch, on a
   /// session that looks for faces (the only thing that can open the
@@ -854,6 +889,7 @@ class MotionManager extends Manager {
           !e.key.startsWith('motion.') &&
           !e.key.startsWith('face.') &&
           e.key != defs.cameraDevice.key &&
+          e.key != defs.cameraRotation.key &&
           // The pre-bound snapshot capture is sized at bind time; a new
           // resolution needs a rebind to take effect mid-screensaver.
           e.key != defs.cameraSnapshotResolution.key) {
@@ -872,8 +908,20 @@ class MotionManager extends Manager {
               palmEnabled)) {
         unawaited(_ensurePermission());
       }
-      _stop();
+      // The hand leg's gates only change whether palms are wanted, which
+      // _sync's own check restarts the session for, or hold the hand looks,
+      // which a running session takes live ([_syncHandsHeld]). Restarting
+      // anyway cost a camera rebind and the names in view each time
+      // Lockdown Mode went off for a face, so the screensaver under it
+      // waited about 3 seconds for the next look.
+      final handGate =
+          e.key == defs.gestureMappings.key ||
+          e.key == defs.lockdownEnabled.key ||
+          e.key == defs.kioskEnabled.key ||
+          e.key == defs.kioskDisableGestures.key;
+      if (!handGate) _stop();
       _sync();
+      _syncHandsHeld();
     });
 
     commands.register(
@@ -965,7 +1013,7 @@ class MotionManager extends Manager {
           _plugin != null ||
           _enrolling ||
           _sensorEnabled ||
-          _wantPalms ||
+          (_wantPalms && !_handsHeld) ||
           _wantHeads ||
           _wantGame ||
           _previewHolding ||
@@ -1062,6 +1110,7 @@ class MotionManager extends Manager {
       _streamPalms = palms;
       _streamHeads = heads;
       _streamGame = game;
+      _streamHandsHeld = _handsHeld;
       _streamRemoteFaces = remoteFaces;
       _streamRemoteHands = remoteHands;
       _streamEnroll = _enrolling;
@@ -1075,7 +1124,7 @@ class MotionManager extends Manager {
         'camera on (fps=$fps sensitivity=$sensitivity cam=$camera'
         '${startDelay > 0 ? ' delay=${startDelay}s' : ''}'
         '${faces ? ' faces>=${(faceMinWidth * 100).round()}%' : ''}'
-        '${palms ? ' hands' : ''}'
+        '${palms ? (_streamHandsHeld ? ' hands held' : ' hands') : ''}'
         '${remoteFaces ? ' faces on Ground Control' : ''}'
         '${remoteHands ? ' hands on Ground Control' : ''}'
         '${preview ? ' preview' : ''}'
@@ -1090,6 +1139,9 @@ class MotionManager extends Manager {
             fps: fps,
             sensitivity: sensitivity,
             camera: camera,
+            rotation: defs.cameraRotationDegrees(
+              _settings.get(defs.cameraRotation),
+            ),
             snapshotWidth: snapW,
             snapshotHeight: snapH,
             startDelayMs: startDelay * 1000,
@@ -1106,6 +1158,7 @@ class MotionManager extends Manager {
             enroll: _streamEnroll,
             remoteHands: remoteHands,
             paused: _voiceTurn,
+            handsHeld: _streamHandsHeld,
             preview: preview,
             rtsp: _streamRtsp,
             intercom: _streamIntercom,
@@ -1625,8 +1678,14 @@ class MotionManager extends Manager {
     _previewHold?.cancel();
     _previewHold = Timer(span, () {
       _previewHold = null;
-      facePreview.value = null;
+      _previewOver();
       _sync();
+    });
+    previewComing.value = true;
+    _previewWait?.cancel();
+    _previewWait = Timer(previewFirstFrame, () {
+      _previewWait = null;
+      if (facePreview.value == null) previewComing.value = false;
     });
     unawaited(
       NativeMotion.showPreview(span).catchError((Object e) {
@@ -1639,7 +1698,14 @@ class MotionManager extends Manager {
     if (_previewHold == null) return;
     _previewHold!.cancel();
     _previewHold = null;
+    _previewOver();
+  }
+
+  void _previewOver() {
+    _previewWait?.cancel();
+    _previewWait = null;
     facePreview.value = null;
+    previewComing.value = false;
   }
 
   /// Open the hand gesture tester: see [handTest]. A session already up
@@ -1796,7 +1862,9 @@ class MotionManager extends Manager {
     } catch (_) {}
     _pauseTimer?.cancel();
     _stop();
+    _previewWait?.cancel();
     facePreview.dispose();
+    previewComing.dispose();
     handTest.dispose();
     headTest.dispose();
     gameHands.dispose();

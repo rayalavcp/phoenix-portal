@@ -796,6 +796,17 @@ class SettingsManager extends Manager {
     }
   }
 
+  /// Voice Satellite is on and this kiosk runs it: the microphone, the
+  /// wake word and the Assist satellite in Home Assistant. Off for a
+  /// companion screen, which only shows another kiosk's voice sessions.
+  bool get voiceSatelliteOn => get(voiceEnabled) && !companionScreen;
+
+  /// Voice Satellite is on as a companion screen ([voiceCompanionMode]).
+  /// Never on a device without a screen: it only invites companion
+  /// screens.
+  bool get companionScreen =>
+      !Headless.active && get(voiceEnabled) && get(voiceCompanionMode);
+
   T get<T>(SettingDef<T> def) {
     final raw = _prefs.get(_prefix + def.key);
     // Amazon's wake word language is one of the locales installed on the
@@ -1119,6 +1130,10 @@ class SettingsManager extends Manager {
     // follows the original's leader.
     final importedFleetId = map[fleetId.key];
     map.removeWhere((k, _) => k.startsWith('fleet.'));
+    // So are companion screens, the mode included: the other kiosks know
+    // the original by its id, and which screen shows which kiosk is a
+    // choice for each device.
+    map.removeWhere((k, _) => companionSettings.contains(k));
     if (importedFleetId is String &&
         importedFleetId.isNotEmpty &&
         get(fleetId) == importedFleetId) {
