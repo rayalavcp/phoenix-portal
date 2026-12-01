@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../managers/home/school_service.dart';
+import '../theme.dart';
+import 'tile_parts.dart';
 
 /// A picture for a menu item, from words in its name; a plate when none
 /// fits.
@@ -85,9 +87,6 @@ String schoolDayWord(DateTime day, DateTime now) {
   return DateFormat('EEE MMM d').format(d);
 }
 
-const _accent = Color(0xFF7FB2FF);
-const _warm = Color(0xFFFFC56E);
-const _green = Color(0xFF5EE0A0);
 const _emoji = ['NotoColorEmoji'];
 
 /// The School tile (the owner's pick, option C): a ring counting down to
@@ -115,19 +114,19 @@ class SchoolTileFace extends StatelessWidget {
     final m = school.moment(now);
     final word = schoolDayWord(m.day, now);
     final (pill, pillColor) = switch (m.phase) {
-      SchoolPhase.during => ('At school', _green),
+      SchoolPhase.during => ('At school', Phx.mint),
       SchoolPhase.before when m.target!.difference(now).inMinutes <= 90 => (
         'School soon',
-        _warm,
+        Phx.gold,
       ),
-      SchoolPhase.before => ('Before school', _accent),
-      SchoolPhase.after => ('Out for today', _accent),
-      SchoolPhase.off => ('No school today', _warm),
+      SchoolPhase.before => ('Before school', Phx.iris),
+      SchoolPhase.after => ('Out for today', Phx.iris),
+      SchoolPhase.off => ('No school today', Phx.rose),
       SchoolPhase.noBells => (
         school.isSchoolDay(DateTime(now.year, now.month, now.day))
             ? 'School day'
             : 'No school today',
-        _accent,
+        Phx.iris,
       ),
     };
     final hours = m.start != null && m.end != null
@@ -135,87 +134,104 @@ class SchoolTileFace extends StatelessWidget {
               '${m.earlyRelease ? ' · early release' : ''}'
         : 'Set the bell times in School settings';
     final lunch = _lunch(m.day);
+    final target = m.target;
+    final wait = target == null
+        ? null
+        : '${schoolWait(target.difference(now))} '
+              '${m.phase == SchoolPhase.during ? 'left at school' : 'until school'}';
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
-      child: LayoutBuilder(
-        builder: (context, box) {
-          final tallEnough = box.maxHeight >= 250;
-          final ringSize = (box.maxHeight * (tallEnough ? 0.36 : 0.62)).clamp(
-            70.0,
-            124.0,
-          );
-          final events = tallEnough && !compact
-              ? school.upcoming(now, count: box.maxHeight >= 330 ? 2 : 1)
-              : const <SchoolEvent>[];
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  const Icon(
-                    Icons.school_rounded,
-                    color: Colors.white,
-                    size: 26,
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      cfg.schoolName.isEmpty ? 'School' : cfg.schoolName,
-                      maxLines: 1,
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          TileHeader(
+            icon: Icons.school_rounded,
+            title: cfg.schoolName.isEmpty ? 'School' : cfg.schoolName,
+            trailing: compact ? null : TilePill(pill, color: pillColor),
+          ),
+          const SizedBox(height: 3),
+          Text(
+            m.phase == SchoolPhase.off && m.offReason != null
+                ? '${m.offReason} · next: $hours'
+                : hours,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: tileLineStyle,
+          ),
+          Expanded(
+            child: LayoutBuilder(
+              builder: (context, box) {
+                final h = box.maxHeight;
+                // A one-row tile: the wait and the first dish, in words.
+                if (h < 84 || compact && box.maxWidth < 150) {
+                  final first = lunch.firstOrNull;
+                  return Align(
+                    alignment: Alignment.bottomLeft,
+                    child: Text.rich(
+                      TextSpan(
+                        children: [
+                          if (wait != null)
+                            TextSpan(
+                              text: wait,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          if (wait != null && first != null && !compact)
+                            const TextSpan(text: '  ·  '),
+                          if (first != null && !compact)
+                            TextSpan(text: '${foodEmoji(first)} $first'),
+                        ],
+                      ),
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         color: Colors.white,
-                        fontSize: 18,
-                        fontWeight: FontWeight.w800,
+                        fontSize: 15,
+                        fontFamilyFallback: _emoji,
                       ),
                     ),
-                  ),
-                  if (!compact) _Pill(text: pill, color: pillColor),
-                ],
-              ),
-              const SizedBox(height: 4),
-              Text(
-                m.phase == SchoolPhase.off && m.offReason != null
-                    ? '${m.offReason} · next: $hours'
-                    : hours,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(color: Colors.white70, fontSize: 13),
-              ),
-              const SizedBox(height: 10),
-              Expanded(
-                child: Row(
+                  );
+                }
+                final events = compact || h < 230
+                    ? const <SchoolEvent>[]
+                    : school.upcoming(now, count: h >= 300 ? 2 : 1);
+                final eventsHeight = events.isEmpty
+                    ? 0.0
+                    : 24.0 + events.length * 46;
+                final ring = (h - 12 - eventsHeight).clamp(0.0, 124.0);
+                return Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _Ring(moment: m, now: now, size: ringSize),
-                    if (!compact) ...[
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: _Lunch(
-                          word: word,
-                          items: lunch,
-                          hasMenu: cfg.hasMenu,
-                        ),
+                    const SizedBox(height: 12),
+                    Expanded(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _Ring(moment: m, now: now, size: ring),
+                          if (!compact) ...[
+                            const SizedBox(width: 16),
+                            Expanded(
+                              child: _Lunch(
+                                word: word,
+                                items: lunch,
+                                hasMenu: cfg.hasMenu,
+                              ),
+                            ),
+                          ],
+                        ],
                       ),
+                    ),
+                    if (events.isNotEmpty) ...[
+                      const TileLabel('Coming up'),
+                      for (final e in events) _Event(event: e, now: now),
                     ],
                   ],
-                ),
-              ),
-              if (events.isNotEmpty) ...[
-                const Text(
-                  'COMING UP',
-                  style: TextStyle(
-                    color: Colors.white60,
-                    fontSize: 11,
-                    letterSpacing: 1.3,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                for (final e in events) _Event(event: e, now: now),
-              ],
-            ],
-          );
-        },
+                );
+              },
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -228,26 +244,6 @@ class SchoolTileFace extends StatelessWidget {
     }
     return const [];
   }
-}
-
-class _Pill extends StatelessWidget {
-  const _Pill({required this.text, required this.color});
-  final String text;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-    decoration: BoxDecoration(
-      color: color.withValues(alpha: 0.2),
-      borderRadius: BorderRadius.circular(20),
-      border: Border.all(color: color.withValues(alpha: 0.6)),
-    ),
-    child: Text(
-      text,
-      style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w600),
-    ),
-  );
 }
 
 class _Ring extends StatelessWidget {
@@ -268,6 +264,7 @@ class _Ring extends StatelessWidget {
             schoolWait(target.difference(now)),
             during ? 'left at school' : 'until school',
           );
+    if (size < 60) return const SizedBox.shrink();
     return SizedBox.square(
       dimension: size,
       child: Stack(
@@ -279,7 +276,7 @@ class _Ring extends StatelessWidget {
               strokeWidth: size * 0.075,
               strokeCap: StrokeCap.round,
               backgroundColor: const Color(0x26FFFFFF),
-              valueColor: AlwaysStoppedAnimation(during ? _green : _accent),
+              valueColor: AlwaysStoppedAnimation(during ? Phx.mint : Phx.iris),
             ),
           ),
           Padding(
@@ -330,67 +327,59 @@ class _Lunch extends StatelessWidget {
     };
     return LayoutBuilder(
       builder: (context, box) {
-        final rows = ((box.maxHeight - 18) / 34).floor().clamp(1, 5);
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: _warm,
-                fontSize: 11,
-                letterSpacing: 1.3,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const SizedBox(height: 4),
-            if (items.isEmpty)
-              Text(
-                hasMenu
-                    ? 'No menu for that day yet'
-                    : 'Add the lunch menu in School settings',
-                style: const TextStyle(color: Colors.white60, fontSize: 13),
-              )
-            else
-              for (final item in items.take(rows))
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 2),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 30,
-                        height: 30,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: const Color(0x22FFFFFF),
-                          borderRadius: BorderRadius.circular(9),
-                        ),
-                        child: Text(
-                          foodEmoji(item),
-                          style: const TextStyle(
-                            fontSize: 16,
-                            fontFamilyFallback: _emoji,
+        final rows = ((box.maxHeight - 18) / 34).floor().clamp(0, 5);
+        return ClipRect(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              TileLabel(title),
+              const SizedBox(height: 4),
+              if (items.isEmpty)
+                Text(
+                  hasMenu
+                      ? 'No menu for that day yet'
+                      : 'Add the lunch menu in School settings',
+                  style: const TextStyle(color: Colors.white60, fontSize: 13),
+                )
+              else
+                for (final item in items.take(rows))
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 2),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 30,
+                          height: 30,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: const Color(0x22FFFFFF),
+                            borderRadius: BorderRadius.circular(9),
+                          ),
+                          child: Text(
+                            foodEmoji(item),
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontFamilyFallback: _emoji,
+                            ),
                           ),
                         ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          item,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 14.5,
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            item,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 14.5,
+                            ),
                           ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-          ],
+            ],
+          ),
         );
       },
     );
@@ -433,7 +422,7 @@ class _Event extends StatelessWidget {
                 Text(
                   DateFormat('MMM').format(s).toUpperCase(),
                   style: const TextStyle(
-                    color: _warm,
+                    color: Phx.gold,
                     fontSize: 9.5,
                     fontWeight: FontWeight.w700,
                   ),

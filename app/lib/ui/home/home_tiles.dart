@@ -15,6 +15,8 @@ import '../kids/kids_more_logic.dart';
 import '../toast.dart';
 import '../timers_overlay.dart' show TimerQuickStart;
 import 'school_tile.dart';
+import 'tile_parts.dart';
+import '../theme.dart';
 import 'custom_tiles.dart';
 import 'home_apps.dart';
 import 'home_glass.dart';
@@ -535,29 +537,32 @@ class _Tile extends StatelessWidget {
       case 'kids':
         final left = c.kids.minutesLeft;
         final challenge = dailyChallenge(now);
-        return _Body(
-          icon: Icons.child_care_rounded,
-          title: 'Kids Portal',
-          line: left == null
-              ? 'Games & learning'
-              : '$left min of play left today',
-          size: size,
-          extra: FutureBuilder<(int, bool)>(
-            future: _kidsStatus(),
-            builder: (context, snap) => Column(
+        return FutureBuilder<(int, bool)>(
+          future: _kidsStatus(),
+          builder: (context, snap) => _Body(
+            icon: Icons.child_care_rounded,
+            title: 'Kids Portal',
+            line: left == null
+                ? 'Games & learning'
+                : '$left min of play left today',
+            size: size,
+            pill: TilePill(
+              '${snap.data?.$1 ?? 0}',
+              color: Phx.gold,
+              icon: Icons.star_rounded,
+            ),
+            extra: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _Chip(Icons.star_rounded, '${snap.data?.$1 ?? 0} stars today'),
-                const SizedBox(height: 6),
+                const TileLabel("Today's challenge"),
+                const SizedBox(height: 4),
                 Text(
-                  snap.data?.$2 == true
-                      ? "Today's challenge done!"
-                      : "Today's challenge: ${challenge.text}",
+                  snap.data?.$2 == true ? 'Done! Well played.' : challenge.text,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     color: Colors.white,
-                    fontSize: 14,
+                    fontSize: 15,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -874,6 +879,7 @@ class _Body extends StatelessWidget {
     required this.line,
     required this.size,
     this.extra,
+    this.pill,
   });
 
   final IconData icon;
@@ -882,50 +888,22 @@ class _Body extends StatelessWidget {
   final _Size size;
   final Widget? extra;
 
+  /// A status pill beside the title, on tiles wider than one cell.
+  final Widget? pill;
+
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.all(16),
     child: LayoutBuilder(
       builder: (context, box) {
-        final roomy = box.maxHeight >= 84;
-        final showExtra =
-            extra != null && size != _Size.small && box.maxHeight >= 120;
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(icon, color: Colors.white, size: roomy ? 30 : 24),
-                if (size != _Size.small) ...[
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 18,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ),
-                ],
-              ],
-            ),
-            if (showExtra) ...[
-              const SizedBox(height: 10),
-              Expanded(
-                child: ClipRect(
-                  child: SingleChildScrollView(
-                    physics: const NeverScrollableScrollPhysics(),
-                    child: extra,
-                  ),
-                ),
-              ),
-            ] else
+        // One cell: the icon up top, the title and the line at the foot.
+        if (size == _Size.small) {
+          final roomy = box.maxHeight >= 84;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(icon, color: Colors.white, size: roomy ? 28 : 24),
               const Spacer(),
-            if (size == _Size.small)
               Text(
                 title,
                 maxLines: 1,
@@ -936,54 +914,45 @@ class _Body extends StatelessWidget {
                   fontWeight: FontWeight.w800,
                 ),
               ),
-            if (roomy || size != _Size.small)
+              if (roomy && line.isNotEmpty)
+                Text(
+                  line,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: tileLineStyle,
+                ),
+            ],
+          );
+        }
+        // Bigger: the title row, the line under it, then the content.
+        final showExtra = extra != null && box.maxHeight >= 110;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            TileHeader(icon: icon, title: title, trailing: pill),
+            if (line.isNotEmpty) ...[
+              const SizedBox(height: 3),
               Text(
                 line,
-                maxLines: size == _Size.small ? 1 : 2,
+                maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: Colors.white.withValues(alpha: 0.9),
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w500,
+                style: tileLineStyle,
+              ),
+            ],
+            if (showExtra) ...[
+              const SizedBox(height: 12),
+              Expanded(
+                child: ClipRect(
+                  child: SingleChildScrollView(
+                    physics: const NeverScrollableScrollPhysics(),
+                    child: extra,
+                  ),
                 ),
               ),
+            ],
           ],
         );
       },
-    ),
-  );
-}
-
-class _Chip extends StatelessWidget {
-  const _Chip(this.icon, this.text);
-  final IconData icon;
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-    decoration: BoxDecoration(
-      color: Colors.black.withValues(alpha: 0.22),
-      borderRadius: BorderRadius.circular(14),
-    ),
-    child: Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, size: 16, color: const Color(0xFFFFD27A)),
-        const SizedBox(width: 4),
-        Flexible(
-          child: Text(
-            text,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              color: Colors.white,
-              fontWeight: FontWeight.w700,
-              fontSize: 13,
-            ),
-          ),
-        ),
-      ],
     ),
   );
 }
